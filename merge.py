@@ -91,6 +91,20 @@ entries match the working 1.0.4 bundle. Menu inside hxreborn apps
 reads "hxreborn patches" again -- price of the exact rollback. Do
 not re-apply Outlook/shared-glass changes or re-brand hxreborn
 without a device test on Bos's phone.
+
+LinkedIn rollback (2026-12-18): patched LinkedIn closes on launch
+on Bos's phone; it was never confirmed working in the bundle.
+Upstream amfakh/fakh-patches is still v2.32.2, exactly our fork
+base, and every BOS change in the fork only turns patch/feature
+defaults OFF (GmsCore, Anonymous, Ghost, Material You, lnkd.in
+expand) -- those stay, GmsCore off is required without microG.
+The remaining bundle-side difference from standalone fakh is BOS
+branding rewrites inside extension.mpe and 102 patch classes, the
+same suspect as Facebook/Outlook. So BOS-fakh is exempt from
+branding: extension-fakh.mpe stays byte-identical to the fork
+release (only the entry is renamed, loader strings rewritten).
+Menu inside fakh apps reads "Fakh Patches" again. Do not re-brand
+without a device test on Bos's phone.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time, zlib
 import urllib.request, zipfile
@@ -119,7 +133,8 @@ PINNED_RELEASES = {"BOS-Hushfacebook": "v0.28.0"}
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
 # inside its extension dex / patch classes are a launch-crash suspect
 # on Bos's phone, so Outlook entries must match the working build.
-NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches"}
+NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches",
+                       "BOS-fakh"}
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
