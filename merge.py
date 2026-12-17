@@ -8,7 +8,14 @@ v1.0.1 showed 0 patches because HushFacebook patches call
 AppCompatibilities.facebook(), which only its own version of that
 class has, while hxreborn's version won the merge. The resulting
 NoSuchMethodError is not caught by the patch loader, so the whole
-bundle failed to load. Dex is rebuilt with d8 from the merged class
+bundle failed to load. v1.0.2 loaded but Facebook patching died the
+same way inside a patch body: HushFacebook calls
+BytecodeUtilsKt.superclassChain/returnEarly/addInstructionsAtControlFlowLabel,
+which only its BytecodeUtilsKt has. The load test cannot see patch
+bodies, so the build also reference-checks: every method/field
+reference from a surviving class to a class that differed between
+bundles must resolve in the merged version, or the build fails and
+that class joins UNION_MERGE. Dex is rebuilt with d8 from the merged class
 set, so dex and .class entries cannot disagree (Manager loads
 patches from dex, patching runs the class files).
 META-INF/morphe/patch-classes MUST be present: patcher 2.9 loads only
@@ -28,7 +35,12 @@ VERSION = os.environ.get("VERSION", "1.0.0")
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
 # computation and risks clinit side effects. The load test below fails
 # the build if another class starts breaking, then add it here.
-UNION_MERGE = {"app/morphe/patches/shared/compat/AppCompatibilities.class"}
+UNION_MERGE = {
+    "app/morphe/patches/shared/compat/AppCompatibilities.class",
+    "app/morphe/util/BytecodeUtilsKt.class",
+    # hxreborn Viber patch calls getLocalesViber(), only its version has it.
+    "app/morphe/patches/all/misc/resources/AddResourcesPatchKt.class",
+}
 TOKEN = os.environ.get("GH_TOKEN", "")
 WORK = os.environ.get("MERGE_WORK", "merge-work")
 
@@ -169,6 +181,69 @@ public class Load {
     }
     System.out.println("load-test ok=" + ok + " patches=" + patches + " fail=" + fail);
     if (fail > 0 || patches == 0) System.exit(1);
+  }
+}
+'''
+
+REFCHECK_JAVA = r'''
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.*;
+public class RefCheck {
+  static class Info { Set<String> methods=new HashSet<>(), fields=new HashSet<>();
+    String sup; List<String> itfs=new ArrayList<>(); }
+  public static void main(String[] a) throws Exception {
+    Set<String> differing = new HashSet<>(Files.readAllLines(Path.of(a[0])));
+    Map<String,Info> merged = new HashMap<>();
+    List<ClassNode> surviving = new ArrayList<>();
+    for (int i = 1; i < a.length; i++) {
+      boolean lib = i > 1;
+      try (ZipFile z = new ZipFile(a[i])) {
+        var en = z.entries();
+        while (en.hasMoreElements()) { var e = en.nextElement();
+          if (!e.getName().endsWith(".class")) continue;
+          ClassNode cn = new ClassNode();
+          try { new ClassReader(z.getInputStream(e).readAllBytes())
+              .accept(cn, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES); }
+          catch (Throwable t) { continue; }
+          if (!lib) surviving.add(cn);
+          merged.computeIfAbsent(cn.name, k -> {
+            Info inf = new Info(); inf.sup = cn.superName; inf.itfs = cn.interfaces;
+            for (MethodNode m : cn.methods) inf.methods.add(m.name + m.desc);
+            for (FieldNode f : cn.fields) inf.fields.add(f.name + f.desc);
+            return inf; });
+        }
+      }
+    }
+    Map<String,String> missing = new TreeMap<>();
+    for (ClassNode cn : surviving) {
+      for (MethodNode m : cn.methods) { if (m.instructions == null) continue;
+        for (AbstractInsnNode ins : m.instructions) {
+          String owner = null, key = null, kind = null;
+          if (ins instanceof MethodInsnNode mi) { owner = mi.owner; key = mi.name + mi.desc; kind = "method"; }
+          else if (ins instanceof FieldInsnNode fi) { owner = fi.owner; key = fi.name + fi.desc; kind = "field"; }
+          else continue;
+          if (!differing.contains(owner)) continue;
+          if (resolve(merged, owner, key, kind)) continue;
+          missing.putIfAbsent(owner + " " + kind + " " + key, cn.name);
+        }
+      }
+    }
+    missing.forEach((k, v) -> System.out.println("MISSING " + k + " <- " + v));
+    System.out.println("reference-check missing=" + missing.size());
+    if (!missing.isEmpty()) System.exit(1);
+  }
+  static boolean resolve(Map<String,Info> merged, String owner, String key, String kind) {
+    Set<String> seen = new HashSet<>(); Deque<String> q = new ArrayDeque<>(List.of(owner));
+    while (!q.isEmpty()) { String c = q.poll(); if (!seen.add(c)) continue;
+      Info i = merged.get(c); if (i == null) continue;
+      if (kind.equals("method") ? i.methods.contains(key) : i.fields.contains(key)) return true;
+      if (i.sup != null) q.add(i.sup); q.addAll(i.itfs);
+    }
+    return false;
   }
 }
 '''
@@ -366,6 +441,25 @@ def rebuild_dex(out_entries, tools):
     print("rebuilt dex:", dex_files)
     return len(dex_files)
 
+def reference_check(differing, tools):
+    """Fail if a surviving class references a member that the merged
+    version of a differing duplicate class does not have (the
+    BytecodeUtilsKt.superclassChain bug). Only differing classes are
+    checked, so JDK/Enum/interface refs cannot false-positive."""
+    java = shutil.which("java") or "java"
+    javac = shutil.which("javac") or "javac"
+    src = os.path.join(WORK, "RefCheck.java")
+    with open(src, "w") as f:
+        f.write(REFCHECK_JAVA)
+    run([javac, "-cp", f"{tools['asm.jar']}:{tools['asm-tree.jar']}", "-d", WORK, src])
+    diff_file = os.path.join(WORK, "differing.txt")
+    with open(diff_file, "w") as f:
+        f.write("\n".join(sorted(differing)))
+    run([java, "-cp", f"{WORK}:{tools['asm.jar']}:{tools['asm-tree.jar']}",
+         "RefCheck", diff_file, os.path.join(WORK, "classes.jar"),
+         tools["patcher.jar"], tools["kotlin-stdlib.jar"],
+         tools["dexlib2.jar"], tools["guava.jar"], tools["smali.jar"]])
+
 def load_test(mpp_name, tools):
     java = shutil.which("java") or "java"
     javac = shutil.which("javac") or "javac"
@@ -382,6 +476,7 @@ def main():
     out_entries = {}
     class_hashes = {}
     dup_classes = {}
+    differing = set()
     shared_strings = []
     patches, versions = [], {}
     patch_classes, max_class_version = set(), 0
@@ -421,8 +516,10 @@ def main():
                     if name not in out_entries:
                         out_entries[name] = data
                         class_hashes[name] = h
-                    elif class_hashes[name] != h and name in UNION_MERGE:
-                        dup_classes.setdefault(name, []).append(data)
+                    elif class_hashes[name] != h:
+                        differing.add(name[:-6])
+                        if name in UNION_MERGE:
+                            dup_classes.setdefault(name, []).append(data)
                 elif name not in out_entries:
                     out_entries[name] = data
         print(repo, tag, "ok")
@@ -431,6 +528,7 @@ def main():
     tools = fetch_tools()
     union_merge_classes(out_entries, dup_classes, tools)
     dex_count = rebuild_dex(out_entries, tools)
+    reference_check(differing, tools)
     patch_classes = {c for c in patch_classes
                      if c.replace(".", "/") + ".class" in out_entries}
     out_entries["META-INF/morphe/patch-classes"] = (
