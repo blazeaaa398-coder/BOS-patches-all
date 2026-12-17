@@ -440,7 +440,12 @@ def latest(repo):
     rel = json.loads(get(f"https://api.github.com/repos/{OWNER}/{repo}/releases/latest"))
     assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
     mpp = next(u for n, u in assets.items() if n.endswith(".mpp"))
-    return rel["tag_name"], mpp, assets.get("patches-list.json")
+    # Some forks (BOS-spicetify) publish patches-list.json only on main,
+    # not as a release asset; fall back to the raw file so their patches
+    # are not silently missing from the merged list.
+    list_url = assets.get("patches-list.json") or \
+        f"https://raw.githubusercontent.com/{OWNER}/{repo}/main/patches-list.json"
+    return rel["tag_name"], mpp, list_url
 
 def merge_strings(blobs):
     root = ET.Element("resources"); seen = set()
