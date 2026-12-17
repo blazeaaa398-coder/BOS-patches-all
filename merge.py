@@ -51,7 +51,7 @@ generated/extensions/signature.dex: the merged SpoofSignaturePatchKt
 loader class is Morphe's (first wins), so Morphe's signature.dex is
 the matching copy for every bundle sharing that loader class name.
 """
-import hashlib, json, os, re, shutil, struct, subprocess, sys, time
+import hashlib, json, os, re, shutil, struct, subprocess, sys, time, zlib
 import urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
@@ -114,6 +114,73 @@ STRING_REWRITES = {
         "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
     },
 }
+
+# BOS branding: settings menus inside patched apps must read
+# "BOS patches", not the upstream patch-set name (Piko settings,
+# hxreborn patches, Fakh Patches, Hushfacebook, Morphe settings...).
+# Applied at merge time so every future bundle is branded the same
+# way without rebuilding each fork. Only display strings are touched:
+# resource values (addresources xml/json), patch-class string
+# constants and same-length title strings inside extension dex.
+# "Morphe Manager" (the manager app itself), URLs, package/class
+# names and long license/disclaimer texts are left alone.
+_BRAND_PHRASE = re.compile(
+    r"\b(?:Piko|Fakh|hxreborn|HushFacebook|Hushfacebook|HushTelegram|"
+    r"HushGram|HushMessenger|Morphe|VK Zen) "
+    r"(?:Settings|settings|Patches|patches)\b")
+def rename_branding(text):
+    if text.strip() in ("Morphe", "Piko", "Fakh", "Hushfacebook",
+                        "HushFacebook", "hxreborn"):
+        return "BOS patches"
+    text = _BRAND_PHRASE.sub("BOS patches", text)
+    text = re.sub(r"\bHush(?:Facebook|facebook|Telegram|Gram|Messenger)\b",
+                  "BOS patches", text)
+    text = re.sub(r"\bVK Zen\b", "BOS patches", text)
+    text = re.sub(r"\b(?:Piko|Fakh|hxreborn)\b", "BOS", text)
+    if len(text) < 160 and not re.search(
+            r"license|NOTICE|endorsed|affiliated|trade ?names", text, re.I):
+        text = re.sub(r"\bMorphe\b(?! Manager)", "BOS", text)
+    return text
+
+def rename_branding_string(s):
+    """rename_branding for one string constant; skip identifiers."""
+    if "://" in s or s.startswith(("app.", "com.", "Lapp/", "extensions/")):
+        return s
+    if "/" in s and " " not in s:
+        return s
+    return rename_branding(s)
+
+# Same-length title replacements inside extension dex (.mpe). Dex
+# string data keeps its length, so only the header checksum and
+# signature need recomputing. Word-boundary guards keep class names
+# like HushfacebookPause untouched.
+_DEX_TITLES = [
+    (rb"Hushfacebook", b"BOS patches "),
+    (rb"HushFacebook", b"BOS patches "),
+    (rb"HushTelegram", b"BOS patches "),
+    (rb"hxreborn patches", b"BOS patches menu"),
+    (rb"Fakh Patches", b"BOS patches "),
+    (rb"Piko Settings", b"BOS patches  "),
+    (rb"Piko settings", b"BOS patches  "),
+    (rb"Morphe settings", b"BOS patches    "),
+    (rb"Morphe Settings", b"BOS patches    "),
+]
+def rename_dex_titles(data):
+    if data[:4] != b"dex\n":
+        return data
+    out = data
+    for old, new in _DEX_TITLES:
+        assert len(old) == len(new)
+        out = re.sub(rb"(?<![A-Za-z0-9])" + old + rb"(?![A-Za-z0-9])",
+                     new, out)
+    if out == data:
+        return data
+    out = bytearray(out)
+    out[32:52] = hashlib.sha1(bytes(out[52:])).digest()
+    out[8:12] = struct.pack("<I", zlib.adler32(bytes(out[12:])) & 0xffffffff)
+    return bytes(out)
+
+
 TOKEN = os.environ.get("GH_TOKEN", "")
 WORK = os.environ.get("MERGE_WORK", "merge-work")
 
@@ -579,14 +646,22 @@ def rewrite_class_strings(data, mapping):
         entries.append((i, tag, start, pos, value))
         i += 1
     utf8 = {idx: val for idx, tag, _s, _e, val in entries if tag == 1}
-    targets = {ref for _idx, tag, _s, _e, ref in entries
-               if tag == 8 and utf8.get(ref) in mapping}
-    if not targets:
-        raise ValueError(f"no string constant matched {sorted(mapping)}")
+    if callable(mapping):
+        targets = {ref for _idx, tag, _s, _e, ref in entries
+                   if tag == 8 and utf8.get(ref) is not None
+                   and mapping(utf8[ref]) != utf8[ref]}
+        if not targets:
+            return data
+    else:
+        targets = {ref for _idx, tag, _s, _e, ref in entries
+                   if tag == 8 and utf8.get(ref) in mapping}
+        if not targets:
+            raise ValueError(f"no string constant matched {sorted(mapping)}")
     out = bytearray(data[:entries[0][2]])
     for idx, tag, start, end, val in entries:
         if idx in targets:
-            encoded = mapping[utf8[idx]].encode()
+            new_val = mapping(utf8[idx]) if callable(mapping) else mapping[utf8[idx]]
+            encoded = new_val.encode()
             out += b"\x01" + struct.pack(">H", len(encoded)) + encoded
         else:
             out += data[start:end]
@@ -643,6 +718,15 @@ def main():
                 if rewrite:
                     data = rewrite_class_strings(data, rewrite)
                     print(repo, "rewrote strings in", name, rewrite)
+                # BOS branding of settings menus (see rename_branding).
+                if name.endswith(".class"):
+                    data = rewrite_class_strings(data, rename_branding_string)
+                elif name.startswith(("addresources/", "addresources-json/")) \
+                        and name.endswith((".xml", ".json")):
+                    data = rename_branding(
+                        data.decode("utf-8", "replace")).encode()
+                elif name.endswith(".mpe"):
+                    data = rename_dex_titles(data)
                 if name == "addresources/values/shared/strings.xml":
                     shared_strings.append(data)
                 elif name.endswith(".class"):
@@ -696,7 +780,11 @@ def main():
     for p in patches:
         key = (p.get("name"), json.dumps(p.get("compatiblePackages"), sort_keys=True))
         if key not in seen:
-            seen.add(key); uniq.append(p)
+            seen.add(key)
+            for field in ("name", "description"):
+                if isinstance(p.get(field), str):
+                    p[field] = rename_branding(p[field])
+            uniq.append(p)
     with open("patches-list.json", "w") as f:
         json.dump({"version": VERSION, "patches": uniq}, f, indent=2)
     with open("versions.json", "w") as f:
