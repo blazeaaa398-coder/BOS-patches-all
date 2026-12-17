@@ -133,6 +133,12 @@ def rename_branding(text):
                         "HushFacebook", "hxreborn"):
         return "BOS patches"
     text = _BRAND_PHRASE.sub("BOS patches", text)
+    # Exact title values inside a whole resource file, where the
+    # short-string Morphe rule below cannot see them.
+    text = re.sub(r">(?:Morphe|Piko|Fakh|Hushfacebook|HushFacebook|hxreborn)<",
+                  ">BOS patches<", text)
+    text = re.sub(r'":\s*"(?:Morphe|Piko|Fakh|Hushfacebook|hxreborn)"',
+                  '": "BOS patches"', text)
     text = re.sub(r"\bHush(?:Facebook|facebook|Telegram|Gram|Messenger)\b",
                   "BOS patches", text)
     text = re.sub(r"\bVK Zen\b", "BOS patches", text)
