@@ -67,14 +67,14 @@ OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-           "BOS-busuu-patches", "BOS-Facebook-glass", "BOS-HushTelegram"]
+           "BOS-busuu-patches", "BOS-HushTelegram"]
 # Guard: a parallel merge.py edit once dropped BOS-HushTelegram (77 patches)
 # from 1.0.20-1.0.27. Fail the build instead of silently losing a source.
 EXPECTED_SOURCES = {
     "morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
     "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
     "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-    "BOS-busuu-patches", "BOS-Facebook-glass", "BOS-HushTelegram",
+    "BOS-busuu-patches", "BOS-HushTelegram",
 }
 if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
@@ -110,10 +110,9 @@ EXTENSION_RENAMES = {
     "BOS-fakh": [("extensions/extension.mpe",
                   "extensions/extension-fakh.mpe")],
     "BOS-VK-Zen": [("extensions/shared.mpe", "extensions/shared-vk.mpe")],
-    # Prophet1218 Facebook/Messenger liquid glass; extension.mpe would
-    # collide with Fakh's renamed copy, keep its own name.
-    "BOS-Facebook-glass": [("extensions/extension.mpe",
-                            "extensions/extension-fbglass.mpe")],
+    # BOS-Facebook-glass removed 2026-12-17: liquid glass tab bar made
+    # Facebook close on launch on Find X9 Pro; Bos said drop it and keep
+    # Facebook as upstream HushFacebook. Do not re-add without device test.
     # HushTelegram shared extension would collide with Morphe's
     # shared.mpe; its loader class lives in the telegram package
     # in the BOS fork, so the rewrite cannot hit HushFacebook's.
@@ -144,9 +143,6 @@ STRING_REWRITES = {
     # any class in the bundle whose string constants contain the key.
     "BOS-fakh": {
         "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
-    },
-    "BOS-Facebook-glass": {
-        "*": {"extensions/extension.mpe": "extensions/extension-fbglass.mpe"},
     },
     "BOS-HushTelegram": {
         "app/morphe/patches/telegram/shared/misc/extension/SharedExtensionPatchKt.class":
