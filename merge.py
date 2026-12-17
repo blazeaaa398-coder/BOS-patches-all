@@ -82,6 +82,10 @@ UNION_MERGE = {
     "app/morphe/patches/all/misc/resources/AppLocale.class",
     "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
     "app/morphe/patches/all/misc/resources/TranslationsJson.class",
+    # HushTelegram calls one()/definitionReaches()/writesReaching(),
+    # only its versions have them (reference-check missing=4).
+    "app/morphe/util/PatchContractsKt.class",
+    "app/morphe/util/RegisterLivenessKt.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
