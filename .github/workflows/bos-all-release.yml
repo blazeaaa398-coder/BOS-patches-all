@@ -16,7 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Merge six BOS bundles into one .mpp
+      - name: Merge seven BOS bundles into one .mpp
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
@@ -28,5 +28,5 @@ jobs:
         run: |
           gh release create "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json \
             --title "BOS All v$VERSION" \
-            --notes "One BOS source with all patches: Morphe, hxreborn (Outlook etc.), HushFacebook, Piko (X/Instagram), bearinmind (Maps/Gmail/ColorOS), PixelBoard. Component versions in versions.json. Unsigned by upstream keys." \
+            --notes "One BOS source with all patches: Morphe, hxreborn (Outlook etc.), HushFacebook, Piko (X/Instagram), bearinmind (Maps/Gmail/ColorOS), PixelBoard, Fakh (LinkedIn etc.). Component versions in versions.json. Unsigned by upstream keys." \
             || gh release upload "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json --clobber
