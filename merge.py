@@ -22,6 +22,17 @@ META-INF/morphe/patch-classes MUST be present: patcher 2.9 loads only
 the classes the index names (v1.0.0 bug: no index, 0 patches).
 After building, the bundle is load-tested on the JVM exactly like
 the patch loader does; the build fails if any patch class fails.
+
+v1.0.3 patched Facebook installed but closed immediately on open:
+three bundles ship extensions/shared.mpe with incompatible contents
+(Morphe 631 classes, HushFacebook 269, Piko 3991) and first-wins
+kept Morphe's, so facebook.mpe referenced 19 shared classes (L10n,
+diagnostics, HushfacebookPause, ...) that were not in the merged
+shared extension. Runtime class names inside each shared.mpe are the
+same, which is fine per-app, so later bundles' shared.mpe is renamed
+per source (shared-hushfacebook.mpe, shared-piko.mpe) and the string
+constant that loads it is rewritten in the few patch classes that
+name it. Same trap would have hit Instagram/X.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time
 import urllib.request, zipfile
@@ -44,6 +55,30 @@ UNION_MERGE = {
     "app/morphe/patches/all/misc/resources/AppLocale.class",
     "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
     "app/morphe/patches/all/misc/resources/TranslationsJson.class",
+}
+# extensions/shared.mpe conflicts: keep Morphe's as shared.mpe, rename
+# the later bundles' copies and rewrite the loader string constants in
+# the patch classes that name the shared extension (see docstring).
+EXTENSION_RENAMES = {
+    "BOS-Hushfacebook": ("extensions/shared.mpe",
+                         "extensions/shared-hushfacebook.mpe"),
+    "BOS-piko": ("extensions/shared.mpe", "extensions/shared-piko.mpe"),
+}
+STRING_REWRITES = {
+    "BOS-Hushfacebook": {
+        "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class":
+            {"shared": "shared-hushfacebook"},
+        "app/morphe/util/BundleVerifier.class":
+            {"extensions/shared.mpe": "extensions/shared-hushfacebook.mpe"},
+    },
+    "BOS-piko": {
+        "app/crimera/patches/instagram/misc/extension/SharedExtensionPatchKt.class":
+            {"shared": "shared-piko"},
+        "app/crimera/patches/newx/misc/extension/ExtensionPatchKt.class":
+            {"shared": "shared-piko"},
+        "app/crimera/patches/twitter/misc/extension/ExtensionPatchKt.class":
+            {"shared": "shared-piko"},
+    },
 }
 TOKEN = os.environ.get("GH_TOKEN", "")
 WORK = os.environ.get("MERGE_WORK", "merge-work")
@@ -476,6 +511,53 @@ def load_test(mpp_name, tools):
                    tools["guava.jar"], tools["smali.jar"]])
     run([java, "-cp", cp, "Load", mpp_name])
 
+def rewrite_class_strings(data, mapping):
+    """Replace CONSTANT_String values in a .class file. Only Utf8
+    entries referenced by a String constant are touched, so field or
+    method names that happen to match are left alone. Fails loudly if
+    nothing matched: a silent no-op would ship the broken bundle."""
+    if data[:4] != b"\xca\xfe\xba\xbe":
+        raise ValueError("not a class file")
+    pos = 8
+    cp_count = struct.unpack_from(">H", data, pos)[0]; pos += 2
+    entries = []  # (index, tag, start, end, utf8 value or string ref)
+    i = 1
+    while i < cp_count:
+        start = pos
+        tag = data[pos]; pos += 1
+        value = None
+        if tag == 1:
+            ln = struct.unpack_from(">H", data, pos)[0]; pos += 2
+            value = data[pos:pos + ln].decode("utf-8", "replace"); pos += ln
+        elif tag in (7, 8, 16, 19, 20):
+            value = struct.unpack_from(">H", data, pos)[0]; pos += 2
+        elif tag in (9, 10, 11, 12, 17, 18):
+            pos += 4
+        elif tag in (3, 4):
+            pos += 4
+        elif tag in (5, 6):
+            pos += 8; i += 1
+        elif tag == 15:
+            pos += 3
+        else:
+            raise ValueError(f"bad constant pool tag {tag}")
+        entries.append((i, tag, start, pos, value))
+        i += 1
+    utf8 = {idx: val for idx, tag, _s, _e, val in entries if tag == 1}
+    targets = {ref for _idx, tag, _s, _e, ref in entries
+               if tag == 8 and utf8.get(ref) in mapping}
+    if not targets:
+        raise ValueError(f"no string constant matched {sorted(mapping)}")
+    out = bytearray(data[:entries[0][2]])
+    for idx, tag, start, end, val in entries:
+        if idx in targets:
+            encoded = mapping[utf8[idx]].encode()
+            out += b"\x01" + struct.pack(">H", len(encoded)) + encoded
+        else:
+            out += data[start:end]
+    out += data[pos:]
+    return bytes(out)
+
 def main():
     out_entries = {}
     class_hashes = {}
@@ -513,6 +595,14 @@ def main():
                 if re.fullmatch(r"classes\d*\.dex", name):
                     continue  # dex rebuilt from merged classes below
                 data = z.read(name)
+                rename = EXTENSION_RENAMES.get(repo)
+                if rename and name == rename[0]:
+                    name = rename[1]
+                    print(repo, "renamed extension to", name)
+                rewrite = STRING_REWRITES.get(repo, {}).get(name)
+                if rewrite:
+                    data = rewrite_class_strings(data, rewrite)
+                    print(repo, "rewrote strings in", name, rewrite)
                 if name == "addresources/values/shared/strings.xml":
                     shared_strings.append(data)
                 elif name.endswith(".class"):
@@ -529,6 +619,11 @@ def main():
         print(repo, tag, "ok")
     if shared_strings:
         out_entries["addresources/values/shared/strings.xml"] = merge_strings(shared_strings)
+    for repo, (_old, new) in EXTENSION_RENAMES.items():
+        if new not in out_entries:
+            raise SystemExit(f"{repo}: renamed extension {new} missing")
+    if "extensions/shared.mpe" not in out_entries:
+        raise SystemExit("extensions/shared.mpe (Morphe) missing")
     tools = fetch_tools()
     union_merge_classes(out_entries, dup_classes, tools)
     dex_count = rebuild_dex(out_entries, tools)
