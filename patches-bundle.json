@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T22:48:27",
-  "description": "BOS All Patches 1.0.37: YouTube pill like Instagram (round ends default, much clearer glass, stronger refraction); X glass pill; PixelBoard 1.5.1 Telegram bar; Facebook upstream no glass; Telegram.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.37/patches-1.0.37.mpp",
+  "created_at": "2026-12-17T22:52:21",
+  "description": "BOS All Patches 1.0.38: Facebook rolled back to working 1.0.4 (HushFacebook v0.28.0 pinned, no branding, byte-identical extension); YouTube pill; X glass pill; PixelBoard 1.5.1 Telegram bar; Telegram.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.38/patches-1.0.38.mpp",
   "signature_download_url": "",
-  "version": "1.0.37"
+  "version": "1.0.38"
 }
