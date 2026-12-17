@@ -182,9 +182,30 @@ def rename_dex_titles(data):
     if out == data:
         return data
     out = bytearray(out)
-    out[32:52] = hashlib.sha1(bytes(out[52:])).digest()
+    # Dex header: checksum 8:12 (adler32 of 12:), signature 12:32
+    # (SHA-1 of 32:), then file_size/header_size/endian_tag at 32:.
+    # Writing the signature at 32:52 (the 1.0.8-1.0.10 bug) clobbered
+    # endian_tag and broke every branded extension .mpe.
+    out[12:32] = hashlib.sha1(bytes(out[32:])).digest()
     out[8:12] = struct.pack("<I", zlib.adler32(bytes(out[12:])) & 0xffffffff)
+    validate_dex(bytes(out), "renamed extension")
     return bytes(out)
+
+
+def validate_dex(data, name):
+    """Fail the build on a corrupt dex instead of shipping it."""
+    if data[:4] != b"dex\n":
+        return
+    if len(data) < 112:
+        raise SystemExit(f"{name}: dex too short ({len(data)} bytes)")
+    endian, = struct.unpack("<I", data[40:44])
+    if endian != 0x12345678:
+        raise SystemExit(f"{name}: invalid endian tag {endian:#010x}")
+    if data[12:32] != hashlib.sha1(data[32:]).digest():
+        raise SystemExit(f"{name}: dex signature mismatch")
+    checksum, = struct.unpack("<I", data[8:12])
+    if checksum != zlib.adler32(data[12:]) & 0xffffffff:
+        raise SystemExit(f"{name}: dex checksum mismatch")
 
 
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -776,6 +797,9 @@ def main():
         "version=1\n"
         f"max-class-file-version={max_class_version or 61}\n"
         + "\n".join(sorted(patch_classes)) + "\n").encode()
+    for name, data in out_entries.items():
+        if name.endswith((".mpe", ".dex")):
+            validate_dex(data, name)
     mpp_name = f"patches-{VERSION}.mpp"
     with zipfile.ZipFile(mpp_name, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("META-INF/MANIFEST.MF", manifest_bytes(VERSION))
