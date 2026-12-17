@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge the seven BOS fork .mpp bundles into one all-in-one bundle.
+"""Merge the nine BOS fork .mpp bundles into one all-in-one bundle.
 
 Priority order: first bundle wins entry conflicts. BUT classes that
 differ between bundles are union-merged (fields/methods of all
@@ -33,6 +33,23 @@ same, which is fine per-app, so later bundles' shared.mpe is renamed
 per source (shared-hushfacebook.mpe, shared-piko.mpe) and the string
 constant that loads it is rewritten in the few patch classes that
 name it. Same trap would have hit Instagram/X.
+
+v1.0.6 adds BOS-VK-Zen and BOS-brave-patches. VK also ships a differing
+extensions/shared.mpe, renamed shared-vk.mpe, but no VK patch class
+references the generic SharedExtensionPatchKt loader (its class name
+collides with Morphe's, which stays merged) and vk.mpe references no
+shared-extension runtime classes, so there is no loader string to
+rewrite: the renamed copy is preserved unused rather than silently
+dropped. Brave ships only a unique extensions/brave.mpe, no shared.mpe.
+The same audit found two older silent first-wins extension conflicts,
+now renamed the same way: bearinmind vs Fakh extensions/extension.mpe
+(Fakh apps such as LinkedIn were getting bearinmind's Maps extension)
+and Morphe vs Piko extensions/all/versioncode/change-version-code.mpe.
+Any other differing non-class entry (outside META-INF metadata) now
+fails the build loudly instead of first-wins, except
+generated/extensions/signature.dex: the merged SpoofSignaturePatchKt
+loader class is Morphe's (first wins), so Morphe's signature.dex is
+the matching copy for every bundle sharing that loader class name.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time
 import urllib.request, zipfile
@@ -40,7 +57,8 @@ import xml.etree.ElementTree as ET
 
 OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
-           "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh"]
+           "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
+           "BOS-VK-Zen", "BOS-brave-patches"]
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -56,14 +74,22 @@ UNION_MERGE = {
     "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
     "app/morphe/patches/all/misc/resources/TranslationsJson.class",
 }
-# extensions/shared.mpe conflicts: keep Morphe's as shared.mpe, rename
-# the later bundles' copies and rewrite the loader string constants in
-# the patch classes that name the shared extension (see docstring).
+# Extension entry conflicts: keep the first bundle's copy under the
+# original name, rename the later bundles' copies and rewrite the
+# loader string constants in the patch classes that name them
+# (see docstring). VK has no loader rewrite, see docstring.
 EXTENSION_RENAMES = {
-    "BOS-Hushfacebook": ("extensions/shared.mpe",
-                         "extensions/shared-hushfacebook.mpe"),
-    "BOS-piko": ("extensions/shared.mpe", "extensions/shared-piko.mpe"),
+    "BOS-Hushfacebook": [("extensions/shared.mpe",
+                          "extensions/shared-hushfacebook.mpe")],
+    "BOS-piko": [("extensions/shared.mpe", "extensions/shared-piko.mpe"),
+                 ("extensions/all/versioncode/change-version-code.mpe",
+                  "extensions/all/versioncode/change-version-code-piko.mpe")],
+    "BOS-fakh": [("extensions/extension.mpe",
+                  "extensions/extension-fakh.mpe")],
+    "BOS-VK-Zen": [("extensions/shared.mpe", "extensions/shared-vk.mpe")],
 }
+# Differing non-class entries allowed to stay first-wins (docstring).
+ALLOWED_ENTRY_CONFLICTS = {"generated/extensions/signature.dex"}
 STRING_REWRITES = {
     "BOS-Hushfacebook": {
         "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class":
@@ -78,6 +104,14 @@ STRING_REWRITES = {
             {"shared": "shared-piko"},
         "app/crimera/patches/twitter/misc/extension/ExtensionPatchKt.class":
             {"shared": "shared-piko"},
+        "app/morphe/patches/all/misc/updates/DisablePlayStoreUpdatesKt.class":
+            {"extensions/all/versioncode/change-version-code.mpe":
+             "extensions/all/versioncode/change-version-code-piko.mpe"},
+    },
+    # Every Fakh patch class that names its extension; "*" applies to
+    # any class in the bundle whose string constants contain the key.
+    "BOS-fakh": {
+        "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
     },
 }
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -373,7 +407,8 @@ def manifest_bytes(version):
         ("Manifest-Version", "1.0"),
         ("Name", "BOS All Patches"),
         ("Description", "BOS all-in-one bundle: Morphe, hxreborn, "
-                        "HushFacebook, Piko, bearinmind, PixelBoard, Fakh"),
+                        "HushFacebook, Piko, bearinmind, PixelBoard, Fakh, "
+                        "VK Zen, Brave"),
         ("Version", version),
         ("Timestamp", str(int(time.time() * 1000))),
         ("Source", f"https://github.com/{OWNER}/BOS-patches-all"),
@@ -560,6 +595,7 @@ def rewrite_class_strings(data, mapping):
 
 def main():
     out_entries = {}
+    entry_sources = {}
     class_hashes = {}
     dup_classes = {}
     differing = set()
@@ -595,11 +631,15 @@ def main():
                 if re.fullmatch(r"classes\d*\.dex", name):
                     continue  # dex rebuilt from merged classes below
                 data = z.read(name)
-                rename = EXTENSION_RENAMES.get(repo)
-                if rename and name == rename[0]:
-                    name = rename[1]
-                    print(repo, "renamed extension to", name)
-                rewrite = STRING_REWRITES.get(repo, {}).get(name)
+                for old, new in EXTENSION_RENAMES.get(repo, []):
+                    if name == old:
+                        name = new
+                        print(repo, "renamed extension to", name)
+                rewrites = STRING_REWRITES.get(repo, {})
+                rewrite = rewrites.get(name)
+                if rewrite is None and "*" in rewrites and name.endswith(".class"):
+                    if any(k.encode() in data for k in rewrites["*"]):
+                        rewrite = rewrites["*"]
                 if rewrite:
                     data = rewrite_class_strings(data, rewrite)
                     print(repo, "rewrote strings in", name, rewrite)
@@ -616,12 +656,24 @@ def main():
                             dup_classes.setdefault(name, []).append(data)
                 elif name not in out_entries:
                     out_entries[name] = data
+                    entry_sources[name] = repo
+                elif out_entries[name] != data and not name.startswith("META-INF/"):
+                    if name in ALLOWED_ENTRY_CONFLICTS:
+                        print(repo, "differing", name, "kept",
+                              entry_sources.get(name), "copy (allowed)")
+                    else:
+                        raise SystemExit(
+                            f"differing non-class entry {name}: "
+                            f"{entry_sources.get(name)} vs {repo}; rename one "
+                            "copy in EXTENSION_RENAMES + STRING_REWRITES "
+                            "instead of silent first-wins")
         print(repo, tag, "ok")
     if shared_strings:
         out_entries["addresources/values/shared/strings.xml"] = merge_strings(shared_strings)
-    for repo, (_old, new) in EXTENSION_RENAMES.items():
-        if new not in out_entries:
-            raise SystemExit(f"{repo}: renamed extension {new} missing")
+    for repo, renames in EXTENSION_RENAMES.items():
+        for _old, new in renames:
+            if new not in out_entries:
+                raise SystemExit(f"{repo}: renamed extension {new} missing")
     if "extensions/shared.mpe" not in out_entries:
         raise SystemExit("extensions/shared.mpe (Morphe) missing")
     tools = fetch_tools()
