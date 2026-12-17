@@ -67,7 +67,7 @@ OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-           "BOS-busuu-patches", "BOS-Facebook-glass", "BOS-HushTelegram"]
+           "BOS-busuu-patches", "BOS-Facebook-glass"]
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -82,10 +82,6 @@ UNION_MERGE = {
     "app/morphe/patches/all/misc/resources/AppLocale.class",
     "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
     "app/morphe/patches/all/misc/resources/TranslationsJson.class",
-    # HushTelegram calls one()/definitionReaches()/writesReaching(),
-    # only its versions have them (reference-check missing=4).
-    "app/morphe/util/PatchContractsKt.class",
-    "app/morphe/util/RegisterLivenessKt.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
@@ -104,11 +100,6 @@ EXTENSION_RENAMES = {
     # collide with Fakh's renamed copy, keep its own name.
     "BOS-Facebook-glass": [("extensions/extension.mpe",
                             "extensions/extension-fbglass.mpe")],
-    # HushTelegram shared extension would collide with Morphe's
-    # shared.mpe; its loader class lives in the telegram package
-    # in the BOS fork, so the rewrite cannot hit HushFacebook's.
-    "BOS-HushTelegram": [("extensions/shared.mpe",
-                          "extensions/shared-hushtelegram.mpe")],
 }
 # Differing non-class entries allowed to stay first-wins (docstring).
 ALLOWED_ENTRY_CONFLICTS = {"generated/extensions/signature.dex"}
@@ -137,10 +128,6 @@ STRING_REWRITES = {
     },
     "BOS-Facebook-glass": {
         "*": {"extensions/extension.mpe": "extensions/extension-fbglass.mpe"},
-    },
-    "BOS-HushTelegram": {
-        "app/morphe/patches/telegram/shared/misc/extension/SharedExtensionPatchKt.class":
-            {"shared": "shared-hushtelegram"},
     },
 }
 
@@ -814,7 +801,8 @@ def main():
                 if name.endswith("/"):
                     continue
                 if name in ("META-INF/morphe/patch-classes", "META-INF/MANIFEST.MF",
-                            "META-INF/INDEX.LIST"):
+                            "META-INF/INDEX.LIST", "patches-list.json",
+                            "patches-bundle.json"):
                     continue
                 if re.match(r"META-INF/.*\.(SF|RSA|EC|DSA)$", name):
                     continue
@@ -885,6 +873,8 @@ def main():
         "version=1\n"
         f"max-class-file-version={max_class_version or 61}\n"
         + "\n".join(sorted(patch_classes)) + "\n").encode()
+    if "patches-list.json" in out_entries or "patches-bundle.json" in out_entries:
+        raise SystemExit("internal patches-list/bundle leaked into merged mpp")
     validate_extension_refs(out_entries)
     validate_no_branded_descriptors(out_entries)
     for name, data in out_entries.items():
