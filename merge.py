@@ -46,6 +46,13 @@ The same audit found two older silent first-wins extension conflicts,
 now renamed the same way: bearinmind vs Fakh extensions/extension.mpe
 (Fakh apps such as LinkedIn were getting bearinmind's Maps extension)
 and Morphe vs Piko extensions/all/versioncode/change-version-code.mpe.
+LinkedIn patched with v1.0.5 (before that rename) installed but
+closed immediately: its settings/hosted-screens hooks call
+app.fakh.extension.linkedin classes that were not in the merged
+extension. Re-patching with a current bundle is the fix; the build
+now also validates that every extensions/*.mpe string named by a
+patch class resolves to a shipped entry, so an extension rename
+can never silently strand an app again.
 Any other differing non-class entry (outside META-INF metadata) now
 fails the build loudly instead of first-wins, except
 generated/extensions/signature.dex: the merged SpoofSignaturePatchKt
@@ -702,6 +709,33 @@ def rewrite_class_strings(data, mapping):
     out += data[pos:]
     return bytes(out)
 
+def validate_extension_refs(out_entries):
+    """Every extensions/*.mpe named by a patch class must ship.
+
+    The v1.0.5 LinkedIn crash: Fakh patch classes named
+    extensions/extension.mpe, which first-wins had filled with
+    bearinmind's Maps extension, so the patched app died at launch
+    on missing app.fakh.extension classes. Renames are rewritten in
+    STRING_REWRITES; this check fails the build if any loader string
+    still points at an entry that is not in the bundle, and pins the
+    LinkedIn settings/hosted-screens classes inside extension-fakh.
+    """
+    missing = set()
+    for name, data in out_entries.items():
+        if not name.endswith(".class"):
+            continue
+        for ref in re.findall(rb"extensions/[A-Za-z0-9_./-]+\.mpe", data):
+            if ref.decode() not in out_entries:
+                missing.add(ref.decode())
+    if missing:
+        raise SystemExit(f"patch classes reference missing extensions: "
+                         f"{sorted(missing)}")
+    fakh = out_entries.get("extensions/extension-fakh.mpe", b"")
+    for cls in (b"Lapp/fakh/extension/linkedin/Settings;",
+                b"Lapp/fakh/extension/shared/HostedScreens;"):
+        if cls not in fakh:
+            raise SystemExit(f"extension-fakh.mpe missing {cls.decode()}")
+
 def main():
     out_entries = {}
     entry_sources = {}
@@ -804,6 +838,7 @@ def main():
         "version=1\n"
         f"max-class-file-version={max_class_version or 61}\n"
         + "\n".join(sorted(patch_classes)) + "\n").encode()
+    validate_extension_refs(out_entries)
     for name, data in out_entries.items():
         if name.endswith((".mpe", ".dex")):
             validate_dex(data, name)
