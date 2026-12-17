@@ -1,6 +1,6 @@
 {
   "created_at": "2026-12-17T22:31:16",
-  "description": "BOS All Patches 1.0.34: Facebook restored to upstream HushFacebook code/defaults (v0.28.3, no Liquid Glass, anti-tracker defaults kept); X Bring back twitter fail-open (piko v3.12.6), YouTube liquid-glass refraction, X floating pill, PixelBoard 1.5.0, Telegram.",
+  "description": "BOS All Patches 1.0.35: PixelBoard 1.5.1 keyboard board Telegram bar style dark/light; Facebook upstream HushFacebook no Liquid Glass; X Bring back twitter fail-open; YouTube liquid-glass refraction; X floating pill; Telegram.",
   "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.35/patches-1.0.35.mpp",
   "signature_download_url": "",
   "version": "1.0.35"
