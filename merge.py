@@ -67,7 +67,17 @@ OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-           "BOS-busuu-patches", "BOS-Facebook-glass"]
+           "BOS-busuu-patches", "BOS-Facebook-glass", "BOS-HushTelegram"]
+# Guard: a parallel merge.py edit once dropped BOS-HushTelegram (77 patches)
+# from 1.0.20-1.0.27. Fail the build instead of silently losing a source.
+EXPECTED_SOURCES = {
+    "morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
+    "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
+    "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
+    "BOS-busuu-patches", "BOS-Facebook-glass", "BOS-HushTelegram",
+}
+if set(SOURCES) != EXPECTED_SOURCES:
+    raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -82,6 +92,10 @@ UNION_MERGE = {
     "app/morphe/patches/all/misc/resources/AppLocale.class",
     "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
     "app/morphe/patches/all/misc/resources/TranslationsJson.class",
+    # HushTelegram calls one()/definitionReaches()/writesReaching(),
+    # only its versions have them (reference-check missing=4).
+    "app/morphe/util/PatchContractsKt.class",
+    "app/morphe/util/RegisterLivenessKt.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
@@ -100,6 +114,11 @@ EXTENSION_RENAMES = {
     # collide with Fakh's renamed copy, keep its own name.
     "BOS-Facebook-glass": [("extensions/extension.mpe",
                             "extensions/extension-fbglass.mpe")],
+    # HushTelegram shared extension would collide with Morphe's
+    # shared.mpe; its loader class lives in the telegram package
+    # in the BOS fork, so the rewrite cannot hit HushFacebook's.
+    "BOS-HushTelegram": [("extensions/shared.mpe",
+                          "extensions/shared-hushtelegram.mpe")],
 }
 # Differing non-class entries allowed to stay first-wins (docstring).
 ALLOWED_ENTRY_CONFLICTS = {"generated/extensions/signature.dex"}
@@ -128,6 +147,10 @@ STRING_REWRITES = {
     },
     "BOS-Facebook-glass": {
         "*": {"extensions/extension.mpe": "extensions/extension-fbglass.mpe"},
+    },
+    "BOS-HushTelegram": {
+        "app/morphe/patches/telegram/shared/misc/extension/SharedExtensionPatchKt.class":
+            {"shared": "shared-hushtelegram"},
     },
 }
 
