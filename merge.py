@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge the six BOS fork .mpp bundles into one all-in-one bundle.
+"""Merge the seven BOS fork .mpp bundles into one all-in-one bundle.
 
 Priority order: first bundle wins entry conflicts. BUT classes that
 differ between bundles are union-merged (fields/methods of all
@@ -40,7 +40,7 @@ import xml.etree.ElementTree as ET
 
 OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
-           "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard"]
+           "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh"]
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -373,7 +373,7 @@ def manifest_bytes(version):
         ("Manifest-Version", "1.0"),
         ("Name", "BOS All Patches"),
         ("Description", "BOS all-in-one bundle: Morphe, hxreborn, "
-                        "HushFacebook, Piko, bearinmind, PixelBoard"),
+                        "HushFacebook, Piko, bearinmind, PixelBoard, Fakh"),
         ("Version", version),
         ("Timestamp", str(int(time.time() * 1000))),
         ("Source", f"https://github.com/{OWNER}/BOS-patches-all"),
