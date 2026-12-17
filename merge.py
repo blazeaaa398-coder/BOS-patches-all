@@ -76,6 +76,21 @@ Hold back analytics uploads, Hide read receipts) keep their working
 1.0.4 defaults; the five settings above return to upstream-off and
 can be switched on inside the app once it opens. Do not unpin or
 re-brand without a device test on Bos's phone.
+
+Outlook rollback (2026-12-17): Bos confirmed Outlook opened only in
+the early build (empty floating pill, bundle 1.0.4 era); every later
+build closes on launch, including fail-open 1.0.27. The hxreborn fork
+therefore reverts its Outlook extension and shared-glass extension
+files byte-for-byte to commit 6989a0ff (upstream v1.107.0 code plus
+the Remove Facebook and AdMob trackers patch), dropping the
+empty-pill fixes, launch hardening and fail-open latch changes.
+Kept: GmsCore / Hide navigation buttons / Add custom themes
+default=false and Summarize AI switch off (they only deselect).
+hxreborn is also exempt from BOS branding above, so its Outlook
+entries match the working 1.0.4 bundle. Menu inside hxreborn apps
+reads "hxreborn patches" again -- price of the exact rollback. Do
+not re-apply Outlook/shared-glass changes or re-brand hxreborn
+without a device test on Bos's phone.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time, zlib
 import urllib.request, zipfile
@@ -101,7 +116,10 @@ if set(SOURCES) != EXPECTED_SOURCES:
 PINNED_RELEASES = {"BOS-Hushfacebook": "v0.28.0"}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
-NO_BRANDING_SOURCES = {"BOS-Hushfacebook"}
+# hxreborn is exempt for the Outlook rollback below: branding rewrites
+# inside its extension dex / patch classes are a launch-crash suspect
+# on Bos's phone, so Outlook entries must match the working build.
+NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches"}
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
