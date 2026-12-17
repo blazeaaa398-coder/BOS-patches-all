@@ -1,41 +1,202 @@
 #!/usr/bin/env python3
 """Merge the six BOS fork .mpp bundles into one all-in-one bundle.
 
-Priority order matters: the first bundle wins entry conflicts and its
-classes.dex becomes classes.dex, the next classes2.dex, and so on
-(Android multidex; duplicate shared-library classes resolve to the
-first dex). Morphe official first (shared util/gson), hxreborn second
-(its AppCompatibilities is a superset of HushFacebook's).
+Priority order: first bundle wins entry conflicts. BUT classes that
+differ between bundles are union-merged (fields/methods of all
+versions, <clinit> bodies concatenated) instead of first-wins:
+v1.0.1 showed 0 patches because HushFacebook patches call
+AppCompatibilities.facebook(), which only its own version of that
+class has, while hxreborn's version won the merge. The resulting
+NoSuchMethodError is not caught by the patch loader, so the whole
+bundle failed to load. Dex is rebuilt with d8 from the merged class
+set, so dex and .class entries cannot disagree (Manager loads
+patches from dex, patching runs the class files).
 META-INF/morphe/patch-classes MUST be present: patcher 2.9 loads only
-the classes the index names, and a bundle without an index shows
-0 patches in Morphe Manager (v1.0.0 bug). The merged index is the
-union of the indexed bundles' indexes plus, for bundles built with an
-older patcher that wrote no index (Piko, bearinmind, PixelBoard),
-every class declaring a Patch-typed field, derived by parsing the
-.class field table. That derivation reproduces the upstream index
-almost exactly on the indexed bundles (463/466, 1071/1073, 181/181).
+the classes the index names (v1.0.0 bug: no index, 0 patches).
+After building, the bundle is load-tested on the JVM exactly like
+the patch loader does; the build fails if any patch class fails.
 """
-import json, os, re, struct, sys, time, urllib.request, zipfile
+import hashlib, json, os, re, shutil, struct, subprocess, sys, time
+import urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
 OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard"]
 VERSION = os.environ.get("VERSION", "1.0.0")
+# Classes union-merged instead of first-wins. Only ones proven to break
+# loading; merging everything differing (e.g. Gson) breaks ASM frame
+# computation and risks clinit side effects. The load test below fails
+# the build if another class starts breaking, then add it here.
+UNION_MERGE = {"app/morphe/patches/shared/compat/AppCompatibilities.class"}
 TOKEN = os.environ.get("GH_TOKEN", "")
+WORK = os.environ.get("MERGE_WORK", "merge-work")
+
+TOOLS = {
+    "asm.jar": "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar",
+    "asm-tree.jar": "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.8/asm-tree-9.8.jar",
+    "r8.jar": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.19/r8-8.13.19.jar",
+    "patcher.jar": "https://repo.maven.apache.org/maven2/io/github/morpheapp/morphe-patcher/2.9.0/morphe-patcher-2.9.0.jar",
+    "kotlin-stdlib.jar": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21.jar",
+    "annotations.jar": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+    "dexlib2.jar": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.9/smali-dexlib2-3.0.9.jar",
+    "guava.jar": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar",
+    "smali.jar": "https://jitpack.io/com/github/MorpheApp/smali/smali/a68ae1212f/smali-a68ae1212f.jar",
+}
+ANDROID_PLATFORM = "https://dl.google.com/android/repository/platform-35_r02.zip"
+
+MERGE_CLASS_JAVA = r'''
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+import java.nio.file.*;
+import java.util.*;
+public class MergeClass {
+  public static void main(String[] a) throws Exception {
+    for (String line : Files.readAllLines(Path.of(a[0]))) {
+      if (line.isBlank()) continue;
+      String[] p = line.split("\t");
+      ClassNode base = read(p[0]), other = read(p[1]);
+      System.out.println("merging " + base.name);
+      mergeInto(base, other);
+      ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+        @Override protected String getCommonSuperClass(String t1, String t2) {
+          try { return super.getCommonSuperClass(t1, t2); }
+          catch (Throwable e) { return "java/lang/Object"; }
+        }
+      };
+      base.accept(cw);
+      Files.createDirectories(Path.of(p[2]).getParent());
+      Files.write(Path.of(p[2]), cw.toByteArray());
+    }
+  }
+  static void mergeInto(ClassNode base, ClassNode other) {
+    Set<String> fields = new HashSet<>(), methods = new HashSet<>();
+    for (FieldNode f : base.fields) fields.add(f.name + f.desc);
+    for (MethodNode m : base.methods) methods.add(m.name + m.desc);
+    for (FieldNode f : other.fields) if (fields.add(f.name + f.desc)) base.fields.add(f);
+    MethodNode baseClinit = null;
+    for (MethodNode m : base.methods) if (m.name.equals("<clinit>")) baseClinit = m;
+    for (MethodNode m : other.methods) {
+      if (!m.name.equals("<clinit>")) {
+        if (methods.add(m.name + m.desc)) base.methods.add(m);
+        continue;
+      }
+      if (baseClinit == null) { base.methods.add(m); baseClinit = m; continue; }
+      InsnList ins = new InsnList();
+      Map<LabelNode, LabelNode> labelMap = new HashMap<>();
+      List<AbstractInsnNode> nodes = new ArrayList<>();
+      for (AbstractInsnNode n : m.instructions) {
+        nodes.add(n);
+        if (n instanceof LabelNode ln) labelMap.put(ln, new LabelNode());
+      }
+      for (int i = 0; i < nodes.size(); i++) {
+        AbstractInsnNode n = nodes.get(i);
+        if (n.getOpcode() == Opcodes.RETURN && i == nodes.size() - 1) continue;
+        if (n instanceof LineNumberNode || n instanceof FrameNode) continue;
+        if (n instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC
+            && f.name.equals("INSTANCE") && f.owner.equals(base.name)) {
+          for (int k = 0; k < 3; k++) {
+            AbstractInsnNode last = ins.getLast();
+            if (last == null) break;
+            ins.remove(last);
+            if (last.getOpcode() == Opcodes.NEW) break;
+          }
+          continue;
+        }
+        if (n instanceof LabelNode ln) ins.add(labelMap.computeIfAbsent(ln, k -> new LabelNode()));
+        else ins.add(n.clone(labelMap));
+      }
+      AbstractInsnNode ret = baseClinit.instructions.getLast();
+      while (ret != null && ret.getOpcode() != Opcodes.RETURN) ret = ret.getPrevious();
+      if (ret == null) baseClinit.instructions.add(ins);
+      else baseClinit.instructions.insertBefore(ret, ins);
+      if (m.tryCatchBlocks != null) {
+        for (TryCatchBlockNode t : m.tryCatchBlocks) {
+          baseClinit.tryCatchBlocks.add(new TryCatchBlockNode(
+              labelMap.computeIfAbsent(t.start, k -> new LabelNode()),
+              labelMap.computeIfAbsent(t.end, k -> new LabelNode()),
+              labelMap.computeIfAbsent(t.handler, k -> new LabelNode()),
+              t.type));
+        }
+      }
+    }
+    for (String itf : other.interfaces) if (!base.interfaces.contains(itf)) base.interfaces.add(itf);
+  }
+  static ClassNode read(String p) throws Exception {
+    ClassNode cn = new ClassNode();
+    new ClassReader(Files.readAllBytes(Path.of(p))).accept(cn, 0);
+    return cn;
+  }
+}
+'''
+
+LOAD_JAVA = r'''
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import java.util.jar.*;
+import java.lang.reflect.*;
+public class Load {
+  public static void main(String[] a) throws Exception {
+    File f = new File(a[0]);
+    List<String> names = new ArrayList<>();
+    try (JarFile j = new JarFile(f)) {
+      JarEntry e = j.getJarEntry("META-INF/morphe/patch-classes");
+      try (BufferedReader r = new BufferedReader(new InputStreamReader(j.getInputStream(e)))) {
+        String l; while ((l = r.readLine()) != null) { l = l.trim();
+          if (!l.isEmpty() && !l.contains("=")) names.add(l); }
+      }
+    }
+    URLClassLoader cl = new URLClassLoader(new URL[]{f.toURI().toURL()}, Load.class.getClassLoader());
+    Class<?> patchCls = Class.forName("app.morphe.patcher.patch.Patch", true, Load.class.getClassLoader());
+    int ok = 0, patches = 0, fail = 0;
+    for (String n : new LinkedHashSet<>(names)) {
+      try {
+        Class<?> c = cl.loadClass(n);
+        for (Field fld : c.getFields())
+          if (patchCls.isAssignableFrom(fld.getType()) && Modifier.isStatic(fld.getModifiers()))
+            if (fld.get(null) != null) patches++;
+        for (Method m : c.getMethods())
+          if (patchCls.isAssignableFrom(m.getReturnType()) && m.getParameterCount() == 0
+              && Modifier.isStatic(m.getModifiers()))
+            if (m.invoke(null) != null) patches++;
+        ok++;
+      } catch (Throwable t) {
+        fail++;
+        Throwable cause = (t instanceof InvocationTargetException && t.getCause() != null) ? t.getCause() : t;
+        System.out.println("FAIL " + n + " -> " + cause);
+      }
+    }
+    System.out.println("load-test ok=" + ok + " patches=" + patches + " fail=" + fail);
+    if (fail > 0 || patches == 0) System.exit(1);
+  }
+}
+'''
 
 def get(url):
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
-        "User-Agent": "BOS-patches-all", **({"Authorization": f"Bearer {TOKEN}"} if TOKEN else {})})
-    with urllib.request.urlopen(req) as r:
-        return r.read()
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "BOS-patches-all"}
+    if TOKEN and "github" in url:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except Exception:
+            if attempt == 3:
+                break
+            time.sleep(2 * (attempt + 1))
+    # Fallback: curl handles some proxies better than urllib.
+    cmd = ["curl", "-fsSL", "--retry", "3", url]
+    if TOKEN and "github" in url:
+        cmd += ["-H", f"Authorization: Bearer {TOKEN}"]
+    return subprocess.run(cmd, check=True, capture_output=True).stdout
 
 def latest(repo):
     rel = json.loads(get(f"https://api.github.com/repos/{OWNER}/{repo}/releases/latest"))
     assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
     mpp = next(u for n, u in assets.items() if n.endswith(".mpp"))
-    lst = assets.get("patches-list.json")
-    return rel["tag_name"], mpp, lst
+    return rel["tag_name"], mpp, assets.get("patches-list.json")
 
 def merge_strings(blobs):
     root = ET.Element("resources"); seen = set()
@@ -45,7 +206,6 @@ def merge_strings(blobs):
             if name and name not in seen:
                 seen.add(name); root.append(el)
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
-
 
 def patch_holder_classes(z):
     """Classes declaring a field of a Patch type, from .class field tables."""
@@ -79,7 +239,7 @@ def patch_holder_classes(z):
                 else:
                     raise ValueError(tag)
                 i += 1
-            pos += 6  # access, this, super
+            pos += 6
             ic = struct.unpack_from(">H", data, pos)[0]; pos += 2 + 2 * ic
             fc = struct.unpack_from(">H", data, pos)[0]; pos += 2
             for _ in range(fc):
@@ -95,8 +255,6 @@ def patch_holder_classes(z):
     return holders
 
 def manifest_bytes(version):
-    # JAR manifest lines are at most 72 bytes; longer values continue
-    # on lines starting with a single space.
     attrs = [
         ("Manifest-Version", "1.0"),
         ("Name", "BOS All Patches"),
@@ -123,23 +281,122 @@ def manifest_bytes(version):
         lines.append(line)
     return ("\r\n".join(lines) + "\r\n\r\n").encode()
 
+def run(cmd):
+    print("+", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True)
+
+def fetch_tools():
+    os.makedirs(WORK, exist_ok=True)
+    paths = {}
+    for name, url in TOOLS.items():
+        path = os.path.join(WORK, name)
+        if not os.path.exists(path):
+            with open(path, "wb") as f:
+                f.write(get(url))
+        paths[name] = path
+    android_jar = os.path.join(WORK, "android.jar")
+    if not os.path.exists(android_jar):
+        platform_zip = os.path.join(WORK, "platform.zip")
+        with open(platform_zip, "wb") as f:
+            f.write(get(ANDROID_PLATFORM))
+        with zipfile.ZipFile(platform_zip) as z:
+            entry = next(n for n in z.namelist() if n.endswith("/android.jar"))
+            with open(android_jar, "wb") as f:
+                f.write(z.read(entry))
+        os.remove(platform_zip)
+    paths["android.jar"] = android_jar
+    return paths
+
+def union_merge_classes(out_entries, dup_classes, tools):
+    """dup_classes: name -> list of differing later versions (bytes)."""
+    if not dup_classes:
+        return
+    java = shutil.which("java") or "java"
+    javac = shutil.which("javac") or "javac"
+    src = os.path.join(WORK, "MergeClass.java")
+    with open(src, "w") as f:
+        f.write(MERGE_CLASS_JAVA)
+    run([javac, "-cp", f"{tools['asm.jar']}:{tools['asm-tree.jar']}", "-d", WORK, src])
+    lines = []
+    for name, laters in dup_classes.items():
+        base = os.path.join(WORK, "cls", f"{name}.base0")
+        os.makedirs(os.path.dirname(base), exist_ok=True)
+        with open(base, "wb") as f: f.write(out_entries[name])
+        for step, other in enumerate(laters):
+            oth = os.path.join(WORK, "cls", f"{name}.other{step}")
+            out = os.path.join(WORK, "cls", f"{name}.merged{step}")
+            with open(oth, "wb") as f: f.write(other)
+            lines.append(f"{base}\t{oth}\t{out}")
+            base = out
+        dup_classes[name] = ("FILE", base)
+    batch = os.path.join(WORK, "batch.tsv")
+    with open(batch, "w") as f:
+        f.write("\n".join(lines))
+    run([java, "-cp", f"{WORK}:{tools['asm.jar']}:{tools['asm-tree.jar']}",
+         "MergeClass", batch])
+    for name, current in dup_classes.items():
+        with open(current[1], "rb") as f:
+            out_entries[name] = f.read()
+    print(f"union-merged {len(lines)} differing duplicate classes")
+
+def rebuild_dex(out_entries, tools):
+    java = shutil.which("java") or "java"
+    classes_jar = os.path.join(WORK, "classes.jar")
+    with zipfile.ZipFile(classes_jar, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in out_entries.items():
+            if name.endswith(".class") and not name.startswith("META-INF/versions/"):
+                z.writestr(name, data)
+    dex_dir = os.path.join(WORK, "dexout")
+    shutil.rmtree(dex_dir, ignore_errors=True)
+    os.makedirs(dex_dir)
+    run([java, "-cp", tools["r8.jar"], "com.android.tools.r8.D8",
+         "--release", "--min-api", "26",
+         "--lib", tools["android.jar"],
+         "--lib", tools["kotlin-stdlib.jar"],
+         "--lib", tools["patcher.jar"],
+         "--classpath", tools["dexlib2.jar"],
+         "--classpath", tools["guava.jar"],
+         "--output", dex_dir, classes_jar])
+    for name in [n for n in out_entries if re.fullmatch(r"classes\d*\.dex", n)]:
+        del out_entries[name]
+    dex_files = sorted(os.listdir(dex_dir))
+    for name in dex_files:
+        with open(os.path.join(dex_dir, name), "rb") as f:
+            out_entries[name] = f.read()
+    print("rebuilt dex:", dex_files)
+    return len(dex_files)
+
+def load_test(mpp_name, tools):
+    java = shutil.which("java") or "java"
+    javac = shutil.which("javac") or "javac"
+    src = os.path.join(WORK, "Load.java")
+    with open(src, "w") as f:
+        f.write(LOAD_JAVA)
+    run([javac, "-d", WORK, src])
+    cp = ":".join([WORK, tools["patcher.jar"], tools["kotlin-stdlib.jar"],
+                   tools["annotations.jar"], tools["dexlib2.jar"],
+                   tools["guava.jar"], tools["smali.jar"]])
+    run([java, "-cp", cp, "Load", mpp_name])
+
 def main():
-    out_entries = {}   # name -> bytes
+    out_entries = {}
+    class_hashes = {}
+    dup_classes = {}
     shared_strings = []
     patches, versions = [], {}
     patch_classes, max_class_version = set(), 0
-    dex_index = 0
+    os.makedirs(WORK, exist_ok=True)
     for repo in SOURCES:
         tag, mpp_url, list_url = latest(repo)
         versions[repo] = tag
-        path = f"/tmp/{repo}.mpp"
-        with open(path, "wb") as f: f.write(get(mpp_url))
+        path = os.path.join(WORK, f"{repo}.mpp")
+        with open(path, "wb") as f:
+            f.write(get(mpp_url))
         if list_url:
             patches += json.loads(get(list_url)).get("patches", [])
         with zipfile.ZipFile(path) as z:
             if "META-INF/morphe/patch-classes" in z.namelist():
-                idx = z.read("META-INF/morphe/patch-classes").decode().splitlines()
-                for line in idx:
+                for line in z.read("META-INF/morphe/patch-classes").decode().splitlines():
                     if line.startswith("max-class-file-version="):
                         max_class_version = max(max_class_version, int(line.split("=")[1]))
                     elif line.strip() and not line.startswith("version="):
@@ -147,45 +404,57 @@ def main():
             else:
                 patch_classes |= patch_holder_classes(z)
             for name in z.namelist():
-                if name.endswith("/"): continue
-                if name == "META-INF/morphe/patch-classes": continue
-                if re.match(r"META-INF/.*\.(SF|RSA|EC|DSA)$", name): continue
-                data = z.read(name)
-                if name == "classes.dex":
-                    dex_index += 1
-                    out_entries["classes.dex" if dex_index == 1 else f"classes{dex_index}.dex"] = data
-                elif name == "addresources/values/shared/strings.xml":
-                    shared_strings.append(data)
-                elif name == "META-INF/MANIFEST.MF":
+                if name.endswith("/"):
                     continue
+                if name in ("META-INF/morphe/patch-classes", "META-INF/MANIFEST.MF",
+                            "META-INF/INDEX.LIST"):
+                    continue
+                if re.match(r"META-INF/.*\.(SF|RSA|EC|DSA)$", name):
+                    continue
+                if re.fullmatch(r"classes\d*\.dex", name):
+                    continue  # dex rebuilt from merged classes below
+                data = z.read(name)
+                if name == "addresources/values/shared/strings.xml":
+                    shared_strings.append(data)
+                elif name.endswith(".class"):
+                    h = hashlib.sha256(data).hexdigest()
+                    if name not in out_entries:
+                        out_entries[name] = data
+                        class_hashes[name] = h
+                    elif class_hashes[name] != h and name in UNION_MERGE:
+                        dup_classes.setdefault(name, []).append(data)
                 elif name not in out_entries:
                     out_entries[name] = data
         print(repo, tag, "ok")
     if shared_strings:
         out_entries["addresources/values/shared/strings.xml"] = merge_strings(shared_strings)
-    manifest = manifest_bytes(VERSION)
-    # Keep only index entries whose class survived the first-wins merge.
+    tools = fetch_tools()
+    union_merge_classes(out_entries, dup_classes, tools)
+    dex_count = rebuild_dex(out_entries, tools)
     patch_classes = {c for c in patch_classes
                      if c.replace(".", "/") + ".class" in out_entries}
-    index = ("version=1\n"
-             f"max-class-file-version={max_class_version or 61}\n"
-             + "\n".join(sorted(patch_classes)) + "\n").encode()
-    out_entries["META-INF/morphe/patch-classes"] = index
+    out_entries["META-INF/morphe/patch-classes"] = (
+        "version=1\n"
+        f"max-class-file-version={max_class_version or 61}\n"
+        + "\n".join(sorted(patch_classes)) + "\n").encode()
     mpp_name = f"patches-{VERSION}.mpp"
     with zipfile.ZipFile(mpp_name, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("META-INF/MANIFEST.MF", manifest)
+        z.writestr("META-INF/MANIFEST.MF", manifest_bytes(VERSION))
         for name in sorted(out_entries):
             z.writestr(name, out_entries[name])
-    # Dedupe patches by name+packages, keep first
+    load_test(mpp_name, tools)
     seen, uniq = set(), []
     for p in patches:
         key = (p.get("name"), json.dumps(p.get("compatiblePackages"), sort_keys=True))
-        if key not in seen: seen.add(key); uniq.append(p)
+        if key not in seen:
+            seen.add(key); uniq.append(p)
     with open("patches-list.json", "w") as f:
         json.dump({"version": VERSION, "patches": uniq}, f, indent=2)
-    with open("versions.json", "w") as f: json.dump(versions, f, indent=2)
-    print(mpp_name, os.path.getsize(mpp_name), "entries", len(out_entries)+1, "patch-classes", len(patch_classes),
-          "dex", dex_index, "patches", len(uniq), versions)
+    with open("versions.json", "w") as f:
+        json.dump(versions, f, indent=2)
+    print(mpp_name, os.path.getsize(mpp_name), "entries", len(out_entries) + 1,
+          "patch-classes", len(patch_classes), "dex", dex_count,
+          "patches", len(uniq), versions)
 
 if __name__ == "__main__":
     main()
