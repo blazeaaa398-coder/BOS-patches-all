@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T22:52:21",
-  "description": "BOS All Patches 1.0.38: Facebook rolled back to working 1.0.4 (HushFacebook v0.28.0 pinned, no branding, byte-identical extension); YouTube pill; X glass pill; PixelBoard 1.5.1 Telegram bar; Telegram.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.38/patches-1.0.38.mpp",
+  "created_at": "2026-12-17T23:02:30",
+  "description": "BOS All Patches 1.0.39: PixelBoard 1.5.2 light board grey-blue contrast + bottom strip board color; Facebook rolled back to working 1.0.4; YouTube pill; X glass pill; Telegram.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.39/patches-1.0.39.mpp",
   "signature_download_url": "",
-  "version": "1.0.38"
+  "version": "1.0.39"
 }
