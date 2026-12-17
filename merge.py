@@ -157,13 +157,38 @@ def rename_branding(text):
         text = re.sub(r"\bMorphe\b(?! Manager)", "BOS", text)
     return text
 
+_SMALI_RE = re.compile(
+    r";->|invoke-|sget-|sput-|iget-|iput-|const-string|new-instance|"
+    r"check-cast|instance-of|move-result|return-object|"
+    r"L[\w$]+(?:/[\w$]+)+;|\bapp\.[\w$]+(?:\.[\w$]+)+")
+
 def rename_branding_string(s):
-    """rename_branding for one string constant; skip identifiers."""
+    """rename_branding for one string constant; skip identifiers.
+
+    Display strings only. Anything that looks like code must pass
+    through untouched: hxreborn patch classes embed whole smali
+    snippets ("invoke-static { p0 }, Lapp/hxreborn/extension/...")
+    which contain spaces, so the old "/"-without-space guard missed
+    them and branding rewrote the descriptor to Lapp/BOS/... --
+    309 broken classes in 1.0.8-1.0.14, Proton Authenticator /
+    Mail / VPN / Pass and Outlook died at launch on missing
+    app.BOS.extension classes. Branding stays in visible menus.
+    """
     if "://" in s or s.startswith(("app.", "com.", "Lapp/", "extensions/")):
+        return s
+    if _SMALI_RE.search(s):
         return s
     if "/" in s and " " not in s:
         return s
     return rename_branding(s)
+
+def validate_no_branded_descriptors(out_entries):
+    """Fail if branding ever rewrites a class descriptor again."""
+    bad = [name for name, data in out_entries.items()
+           if name.endswith((".class", ".mpe", ".dex"))
+           and b"Lapp/BOS/" in data]
+    if bad:
+        raise SystemExit(f"branded class descriptors Lapp/BOS/ in: {bad[:10]}")
 
 # Same-length title replacements inside extension dex (.mpe). Dex
 # string data keeps its length, so only the header checksum and
@@ -186,7 +211,9 @@ def rename_dex_titles(data):
     out = data
     for old, new in _DEX_TITLES:
         assert len(old) == len(new)
-        out = re.sub(rb"(?<![A-Za-z0-9])" + old + rb"(?![A-Za-z0-9])",
+        # Not after "/" or ".": that is a class descriptor/package,
+        # e.g. Lapp/.../Hushfacebook; -- display titles never are.
+        out = re.sub(rb"(?<![A-Za-z0-9/.])" + old + rb"(?![A-Za-z0-9])",
                      new, out)
     if out == data:
         return data
@@ -839,6 +866,7 @@ def main():
         f"max-class-file-version={max_class_version or 61}\n"
         + "\n".join(sorted(patch_classes)) + "\n").encode()
     validate_extension_refs(out_entries)
+    validate_no_branded_descriptors(out_entries)
     for name, data in out_entries.items():
         if name.endswith((".mpe", ".dex")):
             validate_dex(data, name)
