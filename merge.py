@@ -40,6 +40,10 @@ UNION_MERGE = {
     "app/morphe/util/BytecodeUtilsKt.class",
     # hxreborn Viber patch calls getLocalesViber(), only its version has it.
     "app/morphe/patches/all/misc/resources/AddResourcesPatchKt.class",
+    # Referenced by the union-added AddResourcesPatchKt methods above.
+    "app/morphe/patches/all/misc/resources/AppLocale.class",
+    "app/morphe/patches/all/misc/resources/AppLocale$Companion.class",
+    "app/morphe/patches/all/misc/resources/TranslationsJson.class",
 }
 TOKEN = os.environ.get("GH_TOKEN", "")
 WORK = os.environ.get("MERGE_WORK", "merge-work")
@@ -457,7 +461,7 @@ def reference_check(differing, tools):
         f.write("\n".join(sorted(differing)))
     run([java, "-cp", f"{WORK}:{tools['asm.jar']}:{tools['asm-tree.jar']}",
          "RefCheck", diff_file, os.path.join(WORK, "classes.jar"),
-         tools["patcher.jar"], tools["kotlin-stdlib.jar"],
+         tools["android.jar"], tools["patcher.jar"], tools["kotlin-stdlib.jar"],
          tools["dexlib2.jar"], tools["guava.jar"], tools["smali.jar"]])
 
 def load_test(mpp_name, tools):
