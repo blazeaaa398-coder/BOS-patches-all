@@ -34,7 +34,8 @@ per source (shared-hushfacebook.mpe, shared-piko.mpe) and the string
 constant that loads it is rewritten in the few patch classes that
 name it. Same trap would have hit Instagram/X.
 
-v1.0.6 adds BOS-VK-Zen and BOS-brave-patches. VK also ships a differing
+v1.0.12 adds BOS-spicetify (Spotify, audited, local-server cut) and
+BOS-busuu-patches (Busuu only). v1.0.6 adds BOS-VK-Zen and BOS-brave-patches. VK also ships a differing
 extensions/shared.mpe, renamed shared-vk.mpe, but no VK patch class
 references the generic SharedExtensionPatchKt loader (its class name
 collides with Morphe's, which stays merged) and vk.mpe references no
@@ -58,7 +59,8 @@ import xml.etree.ElementTree as ET
 OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
-           "BOS-VK-Zen", "BOS-brave-patches"]
+           "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
+           "BOS-busuu-patches"]
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
