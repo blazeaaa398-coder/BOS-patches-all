@@ -58,6 +58,24 @@ fails the build loudly instead of first-wins, except
 generated/extensions/signature.dex: the merged SpoofSignaturePatchKt
 loader class is Morphe's (first wins), so Morphe's signature.dex is
 the matching copy for every bundle sharing that loader class name.
+
+Facebook rollback (2026-12-17): Bos confirmed Facebook worked on
+bundle 1.0.4 (BOS-Hushfacebook v0.28.0, no BOS branding yet). Every
+later bundle closes on launch on his Find X9 Pro, including 1.0.34
+"upstream restore" v0.28.3 with the glass source removed. Diffing the
+1.0.4 and 1.0.36 assets showed the Facebook runtime changed in only
+two ways: five in-app privacy settings defaulted on in v0.28.3
+(hold analytics uploads / camera-roll processing / motion sensors,
+don't send reel watch history, don't save search history) and BOS
+branding string rewrites inside facebook.mpe/shared-hushfacebook.mpe
+and the patch classes. So HushFacebook is pinned to the exact
+v0.28.0 release and exempt from branding, making its extension and
+patch classes byte-identical to the working 1.0.4 bundle. The
+anti-tracker patches (Block ad telemetry, Disable Audience Network,
+Hold back analytics uploads, Hide read receipts) keep their working
+1.0.4 defaults; the five settings above return to upstream-off and
+can be switched on inside the app once it opens. Do not unpin or
+re-brand without a device test on Bos's phone.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time, zlib
 import urllib.request, zipfile
@@ -78,6 +96,12 @@ EXPECTED_SOURCES = {
 }
 if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
+# Sources pinned to an exact release instead of latest (see docstring:
+# Facebook rollback to the bundle-1.0.4 working HushFacebook v0.28.0).
+PINNED_RELEASES = {"BOS-Hushfacebook": "v0.28.0"}
+# Sources exempt from BOS branding rewrites, so their entries stay
+# byte-identical to the pinned release (Facebook rollback, docstring).
+NO_BRANDING_SOURCES = {"BOS-Hushfacebook"}
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -497,7 +521,13 @@ def get(url):
     return subprocess.run(cmd, check=True, capture_output=True).stdout
 
 def latest(repo):
-    rel = json.loads(get(f"https://api.github.com/repos/{OWNER}/{repo}/releases/latest"))
+    pinned = PINNED_RELEASES.get(repo)
+    url = (f"https://api.github.com/repos/{OWNER}/{repo}/releases/tags/{pinned}"
+           if pinned else
+           f"https://api.github.com/repos/{OWNER}/{repo}/releases/latest")
+    rel = json.loads(get(url))
+    if pinned and rel["tag_name"] != pinned:
+        raise SystemExit(f"{repo}: pinned {pinned}, got {rel['tag_name']}")
     assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
     mpp = next(u for n, u in assets.items() if n.endswith(".mpp"))
     # Some forks (BOS-spicetify) publish patches-list.json only on main,
@@ -806,7 +836,9 @@ def main():
         with open(path, "wb") as f:
             f.write(get(mpp_url))
         if list_url:
-            patches += json.loads(get(list_url)).get("patches", [])
+            for p in json.loads(get(list_url)).get("patches", []):
+                p["_bos_source"] = repo
+                patches.append(p)
         with zipfile.ZipFile(path) as z:
             if "META-INF/morphe/patch-classes" in z.namelist():
                 for line in z.read("META-INF/morphe/patch-classes").decode().splitlines():
@@ -841,7 +873,10 @@ def main():
                     data = rewrite_class_strings(data, rewrite)
                     print(repo, "rewrote strings in", name, rewrite)
                 # BOS branding of settings menus (see rename_branding).
-                if name.endswith(".class"):
+                # Pinned rollback sources stay byte-identical (docstring).
+                if repo in NO_BRANDING_SOURCES:
+                    pass
+                elif name.endswith(".class"):
                     data = rewrite_class_strings(data, rename_branding_string)
                 elif name.startswith(("addresources/", "addresources-json/")) \
                         and name.endswith((".xml", ".json")):
@@ -910,9 +945,10 @@ def main():
         key = (p.get("name"), json.dumps(p.get("compatiblePackages"), sort_keys=True))
         if key not in seen:
             seen.add(key)
-            for field in ("name", "description"):
-                if isinstance(p.get(field), str):
-                    p[field] = rename_branding(p[field])
+            if p.pop("_bos_source", None) not in NO_BRANDING_SOURCES:
+                for field in ("name", "description"):
+                    if isinstance(p.get(field), str):
+                        p[field] = rename_branding(p[field])
             uniq.append(p)
     with open("patches-list.json", "w") as f:
         json.dump({"version": VERSION, "patches": uniq}, f, indent=2)
