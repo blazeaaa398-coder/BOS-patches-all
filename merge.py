@@ -67,7 +67,7 @@ OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-           "BOS-busuu-patches"]
+           "BOS-busuu-patches", "BOS-Facebook-glass"]
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -96,6 +96,10 @@ EXTENSION_RENAMES = {
     "BOS-fakh": [("extensions/extension.mpe",
                   "extensions/extension-fakh.mpe")],
     "BOS-VK-Zen": [("extensions/shared.mpe", "extensions/shared-vk.mpe")],
+    # Prophet1218 Facebook/Messenger liquid glass; extension.mpe would
+    # collide with Fakh's renamed copy, keep its own name.
+    "BOS-Facebook-glass": [("extensions/extension.mpe",
+                            "extensions/extension-fbglass.mpe")],
 }
 # Differing non-class entries allowed to stay first-wins (docstring).
 ALLOWED_ENTRY_CONFLICTS = {"generated/extensions/signature.dex"}
@@ -121,6 +125,9 @@ STRING_REWRITES = {
     # any class in the bundle whose string constants contain the key.
     "BOS-fakh": {
         "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
+    },
+    "BOS-Facebook-glass": {
+        "*": {"extensions/extension.mpe": "extensions/extension-fbglass.mpe"},
     },
 }
 
@@ -543,7 +550,7 @@ def manifest_bytes(version):
         ("Name", "BOS All Patches"),
         ("Description", "BOS all-in-one bundle: Morphe, hxreborn, "
                         "HushFacebook, Piko, bearinmind, PixelBoard, Fakh, "
-                        "VK Zen, Brave"),
+                        "VK Zen, Brave, Facebook glass"),
         ("Version", version),
         ("Timestamp", str(int(time.time() * 1000))),
         ("Source", f"https://github.com/{OWNER}/BOS-patches-all"),
