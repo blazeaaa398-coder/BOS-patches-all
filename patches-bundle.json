@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T19:57:12",
-  "description": "BOS All Patches 1.0.78: PixelBoard 1.5.39 final zones (solid measured bar colour from the bottom bar up to mid-spacebar, one whole piece, no strip; matte frosted glass above dissipating gradually to mid-Phi/A row; reference semi-transparent top above that row with faint show-through bounded so it never looks transparent in contacts/search; static gradient, no animation/flicker, same alphas every screen/app). Other components as in 1.0.77 unless a fork released since. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.78/patches-1.0.78.mpp",
+  "created_at": "2026-12-18T20:18:58",
+  "description": "BOS All Patches 1.0.79: PixelBoard 1.5.41 (light panel frosted to the end fixed - 1.5.37 light chrome floor 155 saturated gradient at effective 211-235 over white, removed, top back to 20:43 reference ~197; correct look temporary then full frost relapse fixed - local-blur negative cache no longer reset on configure/show, blur draw failure falls back to opacity chrome never stock opaque, transient prefs loss no longer disables; frost dissipates through Phi/A row exiting transparent above, solid bar colour to mid-spacebar, no strip; dark floor kept). Other components as in 1.0.78 unless a fork released since. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.79/patches-1.0.79.mpp",
   "signature_download_url": "",
-  "version": "1.0.78"
+  "version": "1.0.79"
 }
