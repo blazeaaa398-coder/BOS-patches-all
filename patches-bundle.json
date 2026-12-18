@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T20:47:56",
-  "description": "BOS All Patches 1.0.80: PixelBoard 1.5.45 (two switchable frost styles in Frosted Glass settings: fade after ASD row / fade at top panel, preview follows; portrait Telegram/X/YouTube Music panel: dark top floor 190 against sharp show-through, light 20:43 reference top unchanged; frost to the end of the ASD row - solid measured bar colour from ASD-row bottom to bottom bar, no bottom strip, nothing visible below ASD, matte ASD, dissipation through Q row to transparent reference top; frame/layer cost cut - path fill instead of clipPath, cached outline shaders, stable-frame skip, no periodic heavy tree walk, process-wide local-blur negative cache; dark glass outline fades after the top bend merging into the screen edge like light (light unchanged); dump counters skippedStableFrames/chromeDraws/frostStyle). Other components as in 1.0.79 unless a fork released since, incl. 9292/bol/TikTok. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.80/patches-1.0.80.mpp",
+  "created_at": "2026-12-18T21:08:57",
+  "description": "BOS All Patches 1.0.81: PixelBoard 1.5.47. Frosted keys (Bos 2026-12-18 21:57): new Frosted keys toggle in Frosted Glass settings, default on, quick on/off; matte translucent keycaps in the panel tone (light cap alpha 148, dark 138, frost panel shows through; no per-key backdrop blur exists for an IME on ColorOS), letters full strength, press fills/ripple and popups stock, preview mirrors. Theme adaptation (Bos 22:00): panel colour follows the selected keyboard theme - theme background sampled offscreen, gradient bottom is the theme colour at full alpha merging with the bottom bar, top a lightened tint, dark/light by theme luminance not system mode, so Default Dark/colour themes merge too; dump writes themeColor/frostedKeys/keyAlphaEffective. Other components as in 1.0.80 unless a fork released since, incl. 9292/bol/TikTok. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.81/patches-1.0.81.mpp",
   "signature_download_url": "",
-  "version": "1.0.80"
+  "version": "1.0.81"
 }
