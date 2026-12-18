@@ -681,8 +681,21 @@ def apply_allowlist_filter(out_entries, patch_classes, tools,
     for data in out_entries.values():
         for ref in re.findall(rb"extensions/[A-Za-z0-9_./-]+\.mpe", data):
             referenced.add(ref.decode())
+    # BOS 1.0.1: the Morphe shared-extension loader builds the path from a
+    # bare name ("youtube", "shared-youtube", "music", "reddit", "shared"),
+    # so no entry contains the literal extensions/<name>.mpe string and the
+    # reference scan above dropped them. Without these the patched YouTube /
+    # Music / Reddit apps get no extension code at all (glass bar, Telegram
+    # style, header fade, dump). Keep them explicitly.
+    keep_ext = {"extensions/youtube.mpe", "extensions/shared-youtube.mpe",
+                "extensions/music.mpe", "extensions/reddit.mpe",
+                "extensions/shared.mpe"}
+    missing_keep = keep_ext - set(out_entries)
+    if missing_keep:
+        raise SystemExit(f"morphe extensions missing before allowlist: {sorted(missing_keep)}")
     dead_ext = [name for name in out_entries
-                if name.endswith(".mpe") and name not in referenced]
+                if name.endswith(".mpe") and name not in referenced
+                and name not in keep_ext]
     for name in dead_ext:
         del out_entries[name]
     print(f"dropped {len(dead_ext)} unreferenced extensions: "
