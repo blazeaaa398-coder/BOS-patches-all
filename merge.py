@@ -105,6 +105,17 @@ branding: extension-fakh.mpe stays byte-identical to the fork
 release (only the entry is renamed, loader strings rewritten).
 Menu inside fakh apps reads "Fakh Patches" again. Do not re-brand
 without a device test on Bos's phone.
+
+1.0.70 adds 9292 + bol (Dutch App Patches, pinned upstream GitLab
+v1.108.1, class entries only: the audited 9292/bol patches reference
+no extension or resource files, and the rest of that 52 MB bundle is
+other Dutch apps) and TikTok (BOS-HushFeed fork of SysAdminDoc
+Hushfeed pinned to audited v0.88.0, TikTok 48.2.1; doubtful patches
+default-off, privacy in-app switches default-on in the fork).
+HushFeed/Dutch are exempt from BOS branding: byte-identical to the
+audited builds, working apps beat branding. TikTok Lite
+(com.zhiliaoapp.musically.go) is not allowlisted; dual-target
+HushFeed patches are trimmed to TikTok in patches-list.json.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, time, zlib
 import urllib.request, zipfile
@@ -116,7 +127,7 @@ SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
            "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
            "BOS-lyfta-patches", "BOS-booking-patches",
-           "BOS-symfonium-patches"]
+           "BOS-symfonium-patches", "BOS-HushFeed", "BOS-dutch-patches"]
 # Guard: a parallel merge.py edit once dropped BOS-HushTelegram (77 patches)
 # from 1.0.20-1.0.27. Fail the build instead of silently losing a source.
 EXPECTED_SOURCES = {
@@ -125,6 +136,7 @@ EXPECTED_SOURCES = {
     "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
     "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
     "BOS-lyfta-patches", "BOS-booking-patches", "BOS-symfonium-patches",
+    "BOS-HushFeed", "BOS-dutch-patches",
 }
 if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
@@ -137,7 +149,20 @@ PINNED_RELEASES = {"BOS-Hushfacebook": "v0.28.0"}
 # inside its extension dex / patch classes are a launch-crash suspect
 # on Bos's phone, so Outlook entries must match the working build.
 NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches",
-                       "BOS-fakh"}
+                       "BOS-fakh", "BOS-HushFeed", "BOS-dutch-patches"}
+# External pinned sources (not OWNER GitHub repos): Dutch App Patches
+# lives on GitLab; pin the audited release and verify its sha256.
+EXTERNAL_SOURCES = {
+    "BOS-dutch-patches": {
+        "tag": "v1.108.1",
+        "mpp_url": "https://gitlab.com/johninnld/nl-morphe-patches/-/releases/v1.108.1/downloads/patches-1.108.1.mpp",
+        "list_url": "https://gitlab.com/johninnld/nl-morphe-patches/-/raw/v1.108.1/patches-list.json",
+        "sha256": "62f5e3d6c7dfe7b604fde781b8e07271051e8d237960bca43c262f1221043e45",
+    },
+}
+# Sources whose non-class entries are all other apps' resources and
+# extensions; only patch classes enter the bundle (see docstring).
+CLASS_ONLY_SOURCES = {"BOS-dutch-patches"}
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -197,6 +222,8 @@ EXTENSION_RENAMES = {
                            "extensions/extension-lyfta.mpe")],
     "BOS-symfonium-patches": [("extensions/extension.mpe",
                                "extensions/extension-symfonium.mpe")],
+    "BOS-HushFeed": [("extensions/shared.mpe",
+                      "extensions/shared-hushfeed.mpe")],
     # BOS-Facebook-glass removed 2026-12-17: liquid glass tab bar made
     # Facebook close on launch on Find X9 Pro; Bos said drop it and keep
     # Facebook as upstream HushFacebook. Do not re-add without device test.
@@ -229,6 +256,12 @@ STRING_REWRITES = {
     "BOS-symfonium-patches": {
         "*": {"extensions/extension.mpe":
               "extensions/extension-symfonium.mpe"},
+    },
+    "BOS-HushFeed": {
+        "app/morphe/patches/tiktok/misc/diagnostics/OwnClassesPatchKt.class":
+            {"extensions/shared.mpe": "extensions/shared-hushfeed.mpe"},
+        "app/morphe/util/BundleVerifier.class":
+            {"extensions/shared.mpe": "extensions/shared-hushfeed.mpe"},
     },
 }
 
@@ -389,6 +422,8 @@ ALLOWLIST_PACKAGES = {
     # New audited additions 2026-12-18
     "de.komoot.android", "com.amazon.mShop.android.shopping",
     "com.booking", "com.lyfta", "app.symfonik.music.player",
+    # 1.0.70 audited additions: 9292, bol, TikTok
+    "nl.negentwee", "com.bol.shop", "com.zhiliaoapp.musically",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
@@ -399,11 +434,14 @@ DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
 # Facebook patches and brosssh Instagram patches (unaudited) would
 # ride in because Facebook/Instagram are allowlisted.
 RESTRICTED_SOURCES = {
-    "BOS-komoot-patches": "de.komoot.android",
-    "BOS-amazon-patches": "com.amazon.mShop.android.shopping",
-    "BOS-lyfta-patches": "com.lyfta",
-    "BOS-booking-patches": "com.booking",
-    "BOS-symfonium-patches": "app.symfonik.music.player",
+    "BOS-komoot-patches": {"de.komoot.android"},
+    "BOS-amazon-patches": {"com.amazon.mShop.android.shopping"},
+    "BOS-lyfta-patches": {"com.lyfta"},
+    "BOS-booking-patches": {"com.booking"},
+    "BOS-symfonium-patches": {"app.symfonik.music.player"},
+    # Dutch bundle covers 87 packages; only audited 9292 + bol may enter
+    # (its Gboard/Maps/Spotify/... patches must not ride in).
+    "BOS-dutch-patches": {"nl.negentwee", "com.bol.shop"},
 }
 
 FILTER_JAVA = r'''
@@ -455,7 +493,7 @@ public class Filter {
         System.out.println("filter-load-fail " + n + " -> " + cause);
         String low = n.toLowerCase();
         for (String marker : new String[]{"komoot", "amazon", "lyfta",
-             "booking", "symfonium"})
+             "booking", "symfonium", "tiktok", "negentwee", "patches.bol."})
           if (low.contains(marker))
             throw new IllegalStateException("target patch class failed: " + n, cause);
         failed.add(n);
@@ -482,19 +520,19 @@ public class Filter {
       String[] parts = l.split("\t");
       if (parts.length == 2) classSource.put(parts[0], parts[1]);
     }
-    Map<String,String> restricted = new HashMap<>();
+    Map<String,Set<String>> restricted = new HashMap<>();
     for (String l : Files.readAllLines(Path.of(a[7]))) {
       String[] parts = l.split("\t");
-      if (parts.length == 2) restricted.put(parts[0], parts[1]);
+      if (parts.length == 2)
+        restricted.computeIfAbsent(parts[0], k -> new HashSet<>()).add(parts[1]);
     }
     Set<String> restrictedDrop = new HashSet<>();
     for (var e : byClass.entrySet()) {
-      String target = restricted.get(classSource.get(e.getKey()));
-      if (target == null) continue;
+      Set<String> targets = restricted.get(classSource.get(e.getKey()));
+      if (targets == null) continue;
       for (Object v : e.getValue()) {
         List<String> ps = pkgs.getOrDefault(v, List.of());
-        if (!ps.isEmpty() && !ps.contains(target)) restrictedDrop.add(e.getKey());
-        if (!ps.isEmpty() && ps.stream().anyMatch(x -> !x.equals(target)))
+        if (!ps.isEmpty() && !targets.containsAll(ps))
           restrictedDrop.add(e.getKey());
       }
     }
@@ -581,8 +619,9 @@ def apply_allowlist_filter(out_entries, patch_classes, tools,
             f.write(f"{cls}\t{patch_class_sources.get(cls, '')}\n")
     restricted_file = os.path.join(WORK, "restricted.tsv")
     with open(restricted_file, "w") as f:
-        for repo, pkg in sorted(RESTRICTED_SOURCES.items()):
-            f.write(f"{repo}\t{pkg}\n")
+        for repo, pkgs in sorted(RESTRICTED_SOURCES.items()):
+            for pkg in sorted(pkgs):
+                f.write(f"{repo}\t{pkg}\n")
     cp = ":".join([WORK, tools["patcher.jar"], tools["kotlin-stdlib.jar"],
                    tools["annotations.jar"], tools["dexlib2.jar"],
                    tools["guava.jar"], tools["smali.jar"]])
@@ -861,7 +900,25 @@ def get(url):
         cmd += ["-H", f"Authorization: Bearer {TOKEN}"]
     return subprocess.run(cmd, check=True, capture_output=True).stdout
 
+def patch_packages(p):
+    """Package names from either patches-list format: compatiblePackages
+    as a list of objects/strings (most sources) or as a dict of
+    package -> versions plus a compatibility list (HushFeed)."""
+    pkgs = []
+    cp = p.get("compatiblePackages")
+    if isinstance(cp, dict):
+        pkgs += list(cp.keys())
+    elif isinstance(cp, list):
+        pkgs += [c["packageName"] if isinstance(c, dict) else c for c in cp]
+    for c in p.get("compatibility") or []:
+        if isinstance(c, dict) and c.get("packageName") not in pkgs:
+            pkgs.append(c["packageName"])
+    return pkgs
+
 def latest(repo):
+    if repo in EXTERNAL_SOURCES:
+        ext = EXTERNAL_SOURCES[repo]
+        return ext["tag"], ext["mpp_url"], ext["list_url"]
     pinned = PINNED_RELEASES.get(repo)
     url = (f"https://api.github.com/repos/{OWNER}/{repo}/releases/tags/{pinned}"
            if pinned else
@@ -941,7 +998,8 @@ def manifest_bytes(version):
         ("Description", "BOS clean all-in-one bundle (allowlist): "
                         "Morphe, hxreborn, HushFacebook, Piko, bearinmind, "
                         "PixelBoard, Fakh, VK Zen, Brave, Komoot, Amazon, "
-                        "Lyfta, Booking, Symfonium"),
+                        "Lyfta, Booking, Symfonium, HushFeed TikTok, "
+                        "Dutch 9292/bol"),
         ("Version", version),
         ("Timestamp", str(int(time.time() * 1000))),
         ("Source", f"https://github.com/{OWNER}/BOS-patches-all"),
@@ -1176,14 +1234,20 @@ def main():
         tag, mpp_url, list_url = latest(repo)
         versions[repo] = tag
         path = os.path.join(WORK, f"{repo}.mpp")
+        blob = get(mpp_url)
+        if repo in EXTERNAL_SOURCES:
+            digest = hashlib.sha256(blob).hexdigest()
+            if digest != EXTERNAL_SOURCES[repo]["sha256"]:
+                raise SystemExit(f"{repo}: sha256 {digest} != pinned "
+                                 f"{EXTERNAL_SOURCES[repo]['sha256']}")
+            print(repo, "sha256 pinned ok")
         with open(path, "wb") as f:
-            f.write(get(mpp_url))
+            f.write(blob)
         if list_url:
             for p in json.loads(get(list_url)).get("patches", []):
                 if repo in RESTRICTED_SOURCES:
-                    pkgs = [c["packageName"] if isinstance(c, dict) else c
-                            for c in (p.get("compatiblePackages") or [])]
-                    if RESTRICTED_SOURCES[repo] not in pkgs:
+                    pkgs = patch_packages(p)
+                    if not pkgs or not set(pkgs) <= RESTRICTED_SOURCES[repo]:
                         continue
                 p["_bos_source"] = repo
                 patches.append(p)
@@ -1210,6 +1274,8 @@ def main():
                     continue
                 if re.fullmatch(r"classes\d*\.dex", name):
                     continue  # dex rebuilt from merged classes below
+                if repo in CLASS_ONLY_SOURCES and not name.endswith(".class"):
+                    continue  # other apps' resources/extensions (docstring)
                 data = z.read(name)
                 for old, new in EXTENSION_RENAMES.get(repo, []):
                     if name == old:
@@ -1293,9 +1359,7 @@ def main():
         for name in sorted(out_entries):
             z.writestr(name, out_entries[name])
     load_test(mpp_name, tools)
-    def patch_pkgs(p):
-        return [c["packageName"] if isinstance(c, dict) else c
-                for c in (p.get("compatiblePackages") or [])]
+    patch_pkgs = patch_packages
     filtered = []
     for p in patches:
         pkgs = patch_pkgs(p)
@@ -1303,11 +1367,24 @@ def main():
             continue
         if not set(pkgs) & ALLOWLIST_PACKAGES:
             continue
-        if isinstance(p.get("compatiblePackages"), list):
+        # Normalize HushFeed format: "use" -> "default", trim
+        # compatiblePackages (dict or list) and compatibility to allowlist.
+        if "default" not in p and "use" in p:
+            p["default"] = p.pop("use")
+        cp = p.get("compatiblePackages")
+        if isinstance(cp, dict):
+            p["compatiblePackages"] = {k: v for k, v in cp.items()
+                                       if k in ALLOWLIST_PACKAGES}
+        elif isinstance(cp, list):
             p["compatiblePackages"] = [
-                c for c in p["compatiblePackages"]
+                c for c in cp
                 if (c["packageName"] if isinstance(c, dict) else c)
                 in ALLOWLIST_PACKAGES]
+        if isinstance(p.get("compatibility"), list):
+            p["compatibility"] = [
+                c for c in p["compatibility"]
+                if not isinstance(c, dict)
+                or c.get("packageName") in ALLOWLIST_PACKAGES]
         filtered.append(p)
     patches = filtered
     seen, uniq = set(), []
@@ -1326,6 +1403,9 @@ def main():
                    "org.telegram.plus", "com.reddit.frontpage"):
         assert banned not in final_pkgs, banned
     assert not any(p.get("name") == "Glass bottom bar" for p in uniq)
+    for required in ("nl.negentwee", "com.bol.shop",
+                     "com.zhiliaoapp.musically"):
+        assert required in final_pkgs, f"{required} missing from patches-list"
     print(f"final patches-list: {len(uniq)} patches, "
           f"{len(final_pkgs)} packages")
     print("allowlist packages with no patches:",
