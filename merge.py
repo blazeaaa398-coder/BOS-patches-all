@@ -163,6 +163,14 @@ EXTERNAL_SOURCES = {
 # Sources whose non-class entries are all other apps' resources and
 # extensions; only patch classes enter the bundle (see docstring).
 CLASS_ONLY_SOURCES = {"BOS-dutch-patches"}
+# Dutch: only the audited apps' classes (plus the one shared helper
+# 9292's CompatibilityKt references) may enter; the other ~1500
+# classes are other Dutch apps and reference extensions/resources
+# that are not shipped (validate_extension_refs caught this).
+CLASS_PREFIX_SOURCES = {
+    "BOS-dutch-patches": ("patches/negentwee/", "patches/bol/",
+                          "patches/shared/OriginalInputKt"),
+}
 VERSION = os.environ.get("VERSION", "1.0.0")
 # Classes union-merged instead of first-wins. Only ones proven to break
 # loading; merging everything differing (e.g. Gson) breaks ASM frame
@@ -1269,6 +1277,9 @@ def main():
                         patch_class_sources.setdefault(line.strip(), repo)
             else:
                 for cls in patch_holder_classes(z):
+                    prefixes = CLASS_PREFIX_SOURCES.get(repo)
+                    if prefixes and not cls.replace(".", "/").startswith(prefixes):
+                        continue
                     patch_classes.add(cls)
                     patch_class_sources.setdefault(cls, repo)
             for name in z.namelist():
@@ -1284,6 +1295,10 @@ def main():
                     continue  # dex rebuilt from merged classes below
                 if repo in CLASS_ONLY_SOURCES and not name.endswith(".class"):
                     continue  # other apps' resources/extensions (docstring)
+                prefixes = CLASS_PREFIX_SOURCES.get(repo)
+                if prefixes and name.endswith(".class") \
+                        and not name.startswith(prefixes):
+                    continue  # other Dutch apps' classes (see above)
                 data = z.read(name)
                 for old, new in EXTENSION_RENAMES.get(repo, []):
                     if name == old:
