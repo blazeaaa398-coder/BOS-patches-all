@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T16:59:24",
-  "description": "BOS All Patches 1.0.68: PixelBoard 1.5.26 (Frosted Glass percentages are drag sliders - Blur strength, Custom transparency, Key custom transparency 0-100%, label live while dragging, saved on release; new Blur lift slider 0-100%, default 60 for testing, minimum 0 = exact 1.5.24 look, maximum = strong frost at panel top dissipating from the A/home row downward; approved bottom gradient, bar colours, clean panel, root-shadow fix, Proton Pass chip centring unchanged; no top-edge refraction). Other components unchanged from 1.0.67.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.68/patches-1.0.68.mpp",
+  "created_at": "2026-12-18T17:23:24",
+  "description": "BOS All Patches 1.0.69: PixelBoard 1.5.27 (glass stutter fix while scrolling - no perpetual IME redraw, heavy tree walks only on structure change, cached chrome geometry; live keyboard preview in Frosted Glass settings updating while dragging sliders; diagnostic dump to Downloads once per keyboard opening in custom-transparency mode, no input content; approved bottom gradient, bar colours, clean panel, root-shadow fix, Proton Pass chip centring, sliders and Blur lift unchanged; no top-edge refraction). Other components unchanged from 1.0.68.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.69/patches-1.0.69.mpp",
   "signature_download_url": "",
-  "version": "1.0.68"
+  "version": "1.0.69"
 }
