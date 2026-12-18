@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T17:41:42",
-  "description": "BOS All Patches 1.0.70: PixelBoard 1.5.29 (glass stutter fix - unavailable local blur cached per opening, no per-frame reflection/log on ColorOS, heavy tree walks throttled; Blur lift multilayer frost thickest at top dissolving downward, 100 = whole panel; live settings preview; diagnostic dump with counters; approved bottom gradient, bar colours, clean panel, root-shadow fix, Proton Pass chip centring, sliders unchanged; no top-edge refraction). Other components as in 1.0.69 unless a fork released since.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.70/patches-1.0.70.mpp",
+  "created_at": "2026-12-18T17:57:37",
+  "description": "BOS All Patches 1.0.71: PixelBoard 1.5.30 (Blur lift veil removed, back to previous look plus Zoned frost toggle: on = frost by zones, full bar colour at bottom, softer through Z row, barely visible up to A row; off = exact previous gradient; live preview follows toggle; approved gradient/bar colours, clean panel, root-shadow fix, Proton Pass centring, sliders, dump unchanged). Other components as in 1.0.70 unless a fork released since.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.71/patches-1.0.71.mpp",
   "signature_download_url": "",
-  "version": "1.0.70"
+  "version": "1.0.71"
 }
