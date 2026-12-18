@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T19:05:00",
-  "description": "BOS All Patches 1.0.72: adds 9292 2.48.1 and bol 2026.23.1 (Dutch App Patches pinned v1.108.1, audited: hide ads/sponsored/promotions, disable tracking, skip/hide consent, PairIP/license fixes, all default-on) and TikTok 48.2.1 (BOS-HushFeed v0.88.0 fork of SysAdminDoc Hushfeed: doubtful patches Account cleanup/Keep a streak/Network proxy/Fix Spotify login/Feature Gate Lab/Diagnostic tools/Advanced downloads/Trust user certificates default-off; privacy in-app switches default-on - disable telemetry/analytics, block contacts/installed apps/location/clipboard/advertising ID/motion sensors, stop AI profiling and search/watch history, ghost mode, hide read receipts; Hide VPN/root stay opt-in). PixelBoard 1.5.30 (zoned frost toggle) as in the failed 1.0.71 attempt. Other components as in 1.0.70 unless a fork released since. Not device-tested for the new apps.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.72/patches-1.0.72.mpp",
+  "created_at": "2026-12-18T18:17:15",
+  "description": "BOS All Patches 1.0.73: PixelBoard 1.5.31 Picture frost (static frost picture over the previous transparent panel instead of a live effect; top near-transparent, frost grain deepening through A/Z rows, full bar colour only at the bottom; toggle off = previous gradient). Everything else as in 1.0.72 (9292, bol, TikTok BOS-HushFeed v0.88.0, clean 53-app bundle). Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.73/patches-1.0.73.mpp",
   "signature_download_url": "",
-  "version": "1.0.72"
+  "version": "1.0.73"
 }
