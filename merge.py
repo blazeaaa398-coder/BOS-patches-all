@@ -171,6 +171,9 @@ VERSION = os.environ.get("VERSION", "1.0.0")
 UNION_MERGE = {
     "app/morphe/patches/shared/compat/AppCompatibilities.class",
     "app/morphe/util/BytecodeUtilsKt.class",
+    # HushFeed's BytecodeUtilsKt superclassChain references its own
+    # inner-class constructor (reference-check missing=1 in 1.0.70).
+    "app/morphe/util/BytecodeUtilsKt$superclassChain$1.class",
     # hxreborn Viber patch calls getLocalesViber(), only its version has it.
     "app/morphe/patches/all/misc/resources/AddResourcesPatchKt.class",
     # Referenced by the union-added AddResourcesPatchKt methods above.
