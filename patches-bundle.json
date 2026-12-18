@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T14:03:51",
-  "description": "BOS All Patches 1.0.61: PixelBoard 1.5.17 (flat glass+blur expanded to full panel bounds - inset white square removed; measured 244,245,250 inside shape rect vs 238,239,244 outside; bottom gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.60.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.61/patches-1.0.61.mpp",
+  "created_at": "2026-12-18T14:55:11",
+  "description": "BOS All Patches 1.0.62: PixelBoard 1.5.18 (theme layer expanded to full panel - remaining outline step 224 vs 226 removed; square bottom corners in chrome/blur/outline so panel merges into bar; bottom gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.61.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.62/patches-1.0.62.mpp",
   "signature_download_url": "",
-  "version": "1.0.61"
+  "version": "1.0.62"
 }
