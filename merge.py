@@ -166,6 +166,7 @@ UNION_MERGE = {
     "app/morphe/patches/shared/misc/extension/ExtensionHook.class",
     "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class",
     "app/morphe/patches/shared/misc/gms/GmsCoreSupportPatchKt.class",
+    "app/morphe/patches/all/misc/resources/ResourceElement.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
