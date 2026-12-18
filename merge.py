@@ -114,14 +114,17 @@ OWNER = "blazeaaa398-coder"
 SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-           "BOS-busuu-patches", "BOS-HushTelegram"]
+           "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
+           "BOS-lyfta-patches", "BOS-booking-patches",
+           "BOS-symfonium-patches"]
 # Guard: a parallel merge.py edit once dropped BOS-HushTelegram (77 patches)
 # from 1.0.20-1.0.27. Fail the build instead of silently losing a source.
 EXPECTED_SOURCES = {
     "morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
     "BOS-piko", "bearinmindcat-morphe-patches", "PixelBoard", "BOS-fakh",
     "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
-    "BOS-busuu-patches", "BOS-HushTelegram",
+    "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
+    "BOS-lyfta-patches", "BOS-booking-patches", "BOS-symfonium-patches",
 }
 if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
@@ -170,11 +173,6 @@ EXTENSION_RENAMES = {
     # BOS-Facebook-glass removed 2026-12-17: liquid glass tab bar made
     # Facebook close on launch on Find X9 Pro; Bos said drop it and keep
     # Facebook as upstream HushFacebook. Do not re-add without device test.
-    # HushTelegram shared extension would collide with Morphe's
-    # shared.mpe; its loader class lives in the telegram package
-    # in the BOS fork, so the rewrite cannot hit HushFacebook's.
-    "BOS-HushTelegram": [("extensions/shared.mpe",
-                          "extensions/shared-hushtelegram.mpe")],
 }
 # Differing non-class entries allowed to stay first-wins (docstring).
 ALLOWED_ENTRY_CONFLICTS = {"generated/extensions/signature.dex"}
@@ -200,10 +198,6 @@ STRING_REWRITES = {
     # any class in the bundle whose string constants contain the key.
     "BOS-fakh": {
         "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
-    },
-    "BOS-HushTelegram": {
-        "app/morphe/patches/telegram/shared/misc/extension/SharedExtensionPatchKt.class":
-            {"shared": "shared-hushtelegram"},
     },
 }
 
@@ -325,6 +319,219 @@ def validate_dex(data, name):
     checksum, = struct.unpack("<I", data[8:12])
     if checksum != zlib.adler32(data[12:]) & 0xffffffff:
         raise SystemExit(f"{name}: dex checksum mismatch")
+
+
+# --- Clean bundle allowlist (1.0.52, agreed with Bos 2026-12-18) ---
+# Only these packages survive the merge. Everything else (304 junk
+# apps, Reddit, Telegram/Plus Messenger, Waze, Keepa, ...) is dropped
+# at build time: its patch classes leave the index and the dex, and
+# unreferenced extensions are removed. Universal patches (no package:
+# Clone app, Spoof signature, Override certificate pinning, Change
+# installer source, Disable Play Store updates) survive only if a kept
+# patch depends on them; they are not selectable on their own.
+ALLOWLIST_PACKAGES = {
+    # Core 17
+    "com.google.android.youtube", "com.facebook.katana",
+    "com.twitter.android", "com.instagram.android",
+    "com.linkedin.android", "com.google.android.apps.maps",
+    "ch.protonvpn.android", "ch.protonmail.android",
+    "proton.android.pass", "proton.android.authenticator",
+    "com.brave.browser", "com.microsoft.office.outlook",
+    "com.vkontakte.android", "com.google.android.gm",
+    "com.spotify.music", "com.google.android.inputmethod.latin",
+    "com.busuu.android.enc",
+    # Other 28
+    "com.google.android.apps.youtube.music", "com.github.android",
+    "com.deepseek.chat", "com.viber.voip",
+    "com.tippingcanoe.peppernl", "com.bereal.ft",
+    "net.techet.netanalyzerlite.an", "ch.protonvpn.android.reproducible",
+    "com.tuya.smart", "com.tuya.smartlife",
+    "com.alibaba.aliexpresshd", "com.tradingview.tradingviewapp",
+    "org.localsend.localsend_app", "proton.android.pass.fdroid",
+    "com.alltrails.alltrails", "ai.perplexity.app.android",
+    "com.duolingo", "com.atlassian.android.confluence.core",
+    "com.atlassian.android.jira.core", "me.proton.android.lumo",
+    "com.checkitt", "com.google.android.apps.photos",
+    "com.musclewiki.macro", "com.yelp.android",
+    "com.bittorrent.client", "com.utorrent.client",
+    "com.poe.android", "com.streetwriters.notesnook",
+    # New audited additions 2026-12-18
+    "de.komoot.android", "com.amazon.mShop.android.shopping",
+    "com.booking", "com.lyfta", "app.symfonik.music.player",
+}
+# Patch-level denylist (name, package): the old hoomans Symfonium
+# "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
+# in BOS-symfonium-patches; keeping both would duplicate the app.
+DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
+
+FILTER_JAVA = r'''
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.util.*;
+import java.lang.reflect.*;
+public class Filter {
+  static Object call(Object o, String m) throws Exception {
+    return o.getClass().getMethod(m).invoke(o);
+  }
+  public static void main(String[] a) throws Exception {
+    // a: classesJar indexFile allowFile denyFile keepOut inventoryOut
+    Set<String> allow = new HashSet<>(Files.readAllLines(Path.of(a[2])));
+    Set<String> deny = new HashSet<>(Files.readAllLines(Path.of(a[3])));
+    List<String> names = new ArrayList<>();
+    for (String l : Files.readAllLines(Path.of(a[1]))) {
+      l = l.trim(); if (!l.isEmpty()) names.add(l);
+    }
+    URLClassLoader cl = new URLClassLoader(
+        new URL[]{new File(a[0]).toURI().toURL()}, Filter.class.getClassLoader());
+    Class<?> patchCls = Class.forName("app.morphe.patcher.patch.Patch", true,
+        Filter.class.getClassLoader());
+    Map<Object,String> patchClass = new IdentityHashMap<>();
+    Map<String,List<Object>> byClass = new LinkedHashMap<>();
+    for (String n : new LinkedHashSet<>(names)) {
+      Class<?> c = cl.loadClass(n);
+      List<Object> found = new ArrayList<>();
+      for (Field f : c.getFields())
+        if (patchCls.isAssignableFrom(f.getType()) && Modifier.isStatic(f.getModifiers())) {
+          Object v = f.get(null); if (v != null) found.add(v);
+        }
+      for (Method m : c.getMethods())
+        if (patchCls.isAssignableFrom(m.getReturnType()) && m.getParameterCount() == 0
+            && Modifier.isStatic(m.getModifiers())) {
+          Object v = m.invoke(null); if (v != null) found.add(v);
+        }
+      byClass.put(n, found);
+      for (Object v : found) patchClass.putIfAbsent(v, n);
+    }
+    Map<Object,List<String>> pkgs = new IdentityHashMap<>();
+    Map<Object,String> pname = new IdentityHashMap<>();
+    for (Object v : patchClass.keySet()) {
+      pname.put(v, (String) call(v, "getName"));
+      List<String> ps = new ArrayList<>();
+      for (Object compat : (List<?>) call(v, "getCompatibility")) {
+        Object pkg = call(compat, "getPackageName");
+        if (pkg != null) ps.add((String) pkg);
+      }
+      pkgs.put(v, ps);
+    }
+    Set<Object> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+    Deque<Object> queue = new ArrayDeque<>();
+    for (Object v : patchClass.keySet()) {
+      boolean denied = false;
+      for (String pkg : pkgs.get(v))
+        if (deny.contains(pname.get(v) + "\t" + pkg)) denied = true;
+      if (denied) continue;
+      for (String pkg : pkgs.get(v))
+        if (allow.contains(pkg) && kept.add(v)) queue.add(v);
+    }
+    while (!queue.isEmpty()) {
+      Object v = queue.poll();
+      for (Object dep : (Set<?>) call(v, "getDependencies"))
+        if (kept.add(dep)) queue.add(dep);
+    }
+    Set<String> keepClasses = new TreeSet<>();
+    int mixed = 0;
+    try (BufferedWriter inv = Files.newBufferedWriter(Path.of(a[5]))) {
+      for (var e : byClass.entrySet()) {
+        boolean keep = e.getValue().isEmpty();
+        for (Object v : e.getValue()) if (kept.contains(v)) keep = true;
+        if (keep) keepClasses.add(e.getKey());
+        boolean hasKept = false, hasJunk = false;
+        for (Object v : e.getValue()) {
+          if (kept.contains(v)) hasKept = true;
+          else if (!pkgs.getOrDefault(v, List.of()).isEmpty()) hasJunk = true;
+          inv.write(e.getKey() + "\t" + pname.get(v) + "\t" + call(v, "getDefault")
+              + "\t" + String.join(",", pkgs.get(v)) + "\t"
+              + (kept.contains(v) ? "keep" : "drop") + "\n");
+        }
+        if (hasKept && hasJunk) mixed++;
+      }
+    }
+    Files.write(Path.of(a[4]), keepClasses);
+    System.out.println("filter classes total=" + byClass.size()
+        + " keep=" + keepClasses.size()
+        + " patches total=" + patchClass.size() + " keep=" + kept.size()
+        + " mixedClasses=" + mixed);
+    for (Object v : patchClass.keySet())
+      if (pkgs.get(v).isEmpty())
+        System.out.println("universal " + (kept.contains(v) ? "KEPT(dep) " : "dropped ")
+            + pname.get(v) + " in " + patchClass.get(v));
+  }
+}
+'''
+
+def apply_allowlist_filter(out_entries, patch_classes, tools):
+    """Drop non-allowlist patch classes + unreferenced extensions."""
+    java = shutil.which("java") or "java"
+    javac = shutil.which("javac") or "javac"
+    src = os.path.join(WORK, "Filter.java")
+    with open(src, "w") as f:
+        f.write(FILTER_JAVA)
+    run([javac, "-d", WORK, src])
+    classes_jar = os.path.join(WORK, "classes.jar")
+    with zipfile.ZipFile(classes_jar, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in out_entries.items():
+            if name.endswith(".class") and not name.startswith("META-INF/versions/"):
+                z.writestr(name, data)
+    index_file = os.path.join(WORK, "index-in.txt")
+    with open(index_file, "w") as f:
+        f.write("\n".join(sorted(patch_classes)))
+    allow_file = os.path.join(WORK, "allow.txt")
+    with open(allow_file, "w") as f:
+        f.write("\n".join(sorted(ALLOWLIST_PACKAGES)))
+    deny_file = os.path.join(WORK, "deny.txt")
+    with open(deny_file, "w") as f:
+        f.write("\n".join(f"{n}\t{p}" for n, p in sorted(DENY_PATCHES)))
+    keep_file = os.path.join(WORK, "keep-classes.txt")
+    cp = ":".join([WORK, tools["patcher.jar"], tools["kotlin-stdlib.jar"],
+                   tools["annotations.jar"], tools["dexlib2.jar"],
+                   tools["guava.jar"], tools["smali.jar"]])
+    run([java, "-cp", cp, "Filter", classes_jar, index_file, allow_file,
+         deny_file, keep_file, os.path.join(WORK, "patch-inventory.tsv")])
+    with open(keep_file) as f:
+        keep = {line.strip() for line in f if line.strip()}
+    dropped = patch_classes - keep
+    print(f"allowlist filter: {len(patch_classes)} patch classes -> "
+          f"{len(keep)} kept, {len(dropped)} dropped")
+    # Drop dropped holder classes and their inner classes, unless a
+    # surviving class still references them (shared fingerprint/helper
+    # living in a dropped holder); restored classes stay out of the
+    # index, so their patches are not selectable.
+    drop_entries = set()
+    for cls in dropped:
+        internal = cls.replace(".", "/")
+        for name in out_entries:
+            if name == internal + ".class" or name.startswith(internal + "$"):
+                drop_entries.add(name)
+    restored = set()
+    changed = True
+    while changed:
+        changed = False
+        survivors = [data for name, data in out_entries.items()
+                     if name.endswith(".class")
+                     and name not in drop_entries]
+        for name in sorted(drop_entries - restored):
+            internal = name[:-6].encode()
+            if any(internal in data for data in survivors):
+                restored.add(name)
+                changed = True
+    drop_entries -= restored
+    for name in drop_entries:
+        del out_entries[name]
+    print(f"dropped {len(drop_entries)} class entries, "
+          f"restored {len(restored)} referenced helpers")
+    # Drop extensions no surviving entry references any more.
+    referenced = set()
+    for data in out_entries.values():
+        for ref in re.findall(rb"extensions/[A-Za-z0-9_./-]+\.mpe", data):
+            referenced.add(ref.decode())
+    dead_ext = [name for name in out_entries
+                if name.endswith(".mpe") and name not in referenced]
+    for name in dead_ext:
+        del out_entries[name]
+    print(f"dropped {len(dead_ext)} unreferenced extensions: "
+          f"{sorted(dead_ext)[:20]}")
+    return keep
 
 
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -630,9 +837,10 @@ def manifest_bytes(version):
     attrs = [
         ("Manifest-Version", "1.0"),
         ("Name", "BOS All Patches"),
-        ("Description", "BOS all-in-one bundle: Morphe, hxreborn, "
-                        "HushFacebook, Piko, bearinmind, PixelBoard, Fakh, "
-                        "VK Zen, Brave, Facebook glass"),
+        ("Description", "BOS clean all-in-one bundle (allowlist): "
+                        "Morphe, hxreborn, HushFacebook, Piko, bearinmind, "
+                        "PixelBoard, Fakh, VK Zen, Brave, Komoot, Amazon, "
+                        "Lyfta, Booking, Symfonium"),
         ("Version", version),
         ("Timestamp", str(int(time.time() * 1000))),
         ("Source", f"https://github.com/{OWNER}/BOS-patches-all"),
@@ -952,6 +1160,7 @@ def main():
         raise SystemExit("extensions/shared.mpe (Morphe) missing")
     tools = fetch_tools()
     union_merge_classes(out_entries, dup_classes, tools)
+    patch_classes = apply_allowlist_filter(out_entries, patch_classes, tools)
     dex_count = rebuild_dex(out_entries, tools)
     reference_check(differing, tools)
     patch_classes = {c for c in patch_classes
@@ -973,6 +1182,23 @@ def main():
         for name in sorted(out_entries):
             z.writestr(name, out_entries[name])
     load_test(mpp_name, tools)
+    def patch_pkgs(p):
+        return [c["packageName"] if isinstance(c, dict) else c
+                for c in (p.get("compatiblePackages") or [])]
+    filtered = []
+    for p in patches:
+        pkgs = patch_pkgs(p)
+        if any((p.get("name"), pkg) in DENY_PATCHES for pkg in pkgs):
+            continue
+        if not set(pkgs) & ALLOWLIST_PACKAGES:
+            continue
+        if isinstance(p.get("compatiblePackages"), list):
+            p["compatiblePackages"] = [
+                c for c in p["compatiblePackages"]
+                if (c["packageName"] if isinstance(c, dict) else c)
+                in ALLOWLIST_PACKAGES]
+        filtered.append(p)
+    patches = filtered
     seen, uniq = set(), []
     for p in patches:
         key = (p.get("name"), json.dumps(p.get("compatiblePackages"), sort_keys=True))
@@ -983,6 +1209,22 @@ def main():
                     if isinstance(p.get(field), str):
                         p[field] = rename_branding(p[field])
             uniq.append(p)
+    final_pkgs = {pkg for p in uniq for pkg in patch_pkgs(p)}
+    assert final_pkgs <= ALLOWLIST_PACKAGES, final_pkgs - ALLOWLIST_PACKAGES
+    for banned in ("org.telegram.messenger", "org.telegram.messenger.web",
+                   "org.telegram.plus", "com.reddit.frontpage"):
+        assert banned not in final_pkgs, banned
+    assert not any(p.get("name") == "Glass bottom bar" for p in uniq)
+    print(f"final patches-list: {len(uniq)} patches, "
+          f"{len(final_pkgs)} packages")
+    print("allowlist packages with no patches:",
+          sorted(ALLOWLIST_PACKAGES - final_pkgs))
+    anti = re.compile(r"telemetry|tracker|tracking|analytics|"
+                      r"fingerprint", re.I)
+    print("anti-tracker patches not default-on:",
+          [(p.get("name"), patch_pkgs(p)) for p in uniq
+           if anti.search(p.get("name") or "")
+           and p.get("default") is False])
     with open("patches-list.json", "w") as f:
         json.dump({"version": VERSION, "patches": uniq}, f, indent=2)
     with open("versions.json", "w") as f:
