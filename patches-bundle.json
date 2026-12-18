@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T18:44:05",
-  "description": "BOS All Patches 1.0.75: PixelBoard 1.5.33 (picture frost direction fixed: top always transparent - 30% of slider alpha capped 76/255, frost grows from A-row top to full bar colour/density at bottom, grain spots removed, one clean static picture; preview and dump updated). Other components as in 1.0.74 unless a fork released since.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.75/patches-1.0.75.mpp",
+  "created_at": "2026-12-18T19:01:06",
+  "description": "BOS All Patches 1.0.76: PixelBoard 1.5.34 (approved panel and outline restored after 1.5.33 made the whole panel transparent; frost raised from the bottom up to the middle of the A row, then one smooth transition to solid bar colour at the bottom; top unchanged and adjustable, never fully transparent; toggle renamed Raised frost, off = approved gradient; preview and dump updated). Other components as in 1.0.75 unless a fork released since.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.76/patches-1.0.76.mpp",
   "signature_download_url": "",
-  "version": "1.0.75"
+  "version": "1.0.76"
 }
