@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T13:52:32",
-  "description": "BOS All Patches 1.0.60: PixelBoard 1.5.16 (nested container contour removed in custom-transparency mode - strip divider/perimeter stroke, elevation and foreground neutralised, originals restored on exit; autofill/access-point icon centred on scalloped star; bottom gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.58. Supersedes 1.0.59.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.60/patches-1.0.60.mpp",
+  "created_at": "2026-12-18T14:03:51",
+  "description": "BOS All Patches 1.0.61: PixelBoard 1.5.17 (flat glass+blur expanded to full panel bounds - inset white square removed; measured 244,245,250 inside shape rect vs 238,239,244 outside; bottom gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.60.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.61/patches-1.0.61.mpp",
   "signature_download_url": "",
-  "version": "1.0.60"
+  "version": "1.0.61"
 }
