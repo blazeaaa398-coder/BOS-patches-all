@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T14:55:11",
-  "description": "BOS All Patches 1.0.62: PixelBoard 1.5.18 (theme layer expanded to full panel - remaining outline step 224 vs 226 removed; square bottom corners in chrome/blur/outline so panel merges into bar; bottom gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.61.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.62/patches-1.0.62.mpp",
+  "created_at": "2026-12-18T15:21:11",
+  "description": "BOS All Patches 1.0.63 DIAGNOSTIC build: PixelBoard 1.5.19 (temporary hierarchy dump to Downloads/pixelboard-dump.txt on keyboard open in custom-transparency mode to find the white rectangle contour; gradient/bar colours/keys/blur unchanged). Other components unchanged from 1.0.62.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.63/patches-1.0.63.mpp",
   "signature_download_url": "",
-  "version": "1.0.62"
+  "version": "1.0.63"
 }
