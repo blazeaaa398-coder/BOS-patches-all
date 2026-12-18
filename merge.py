@@ -156,6 +156,16 @@ UNION_MERGE = {
     # only its versions have them (reference-check missing=4).
     "app/morphe/util/PatchContractsKt.class",
     "app/morphe/util/RegisterLivenessKt.class",
+    # New audited forks (1.0.52) carry other library generations of
+    # these classes; reference-check missing=12 without union merge.
+    "app/morphe/patches/all/misc/extension/ExtensionHook.class",
+    "app/morphe/patches/all/misc/extension/SharedExtensionPatchKt.class",
+    "app/morphe/patches/all/misc/hex/Replacement.class",
+    "app/morphe/patches/all/misc/resources/ResourceMappingPatchKt.class",
+    "app/morphe/patches/all/misc/transformation/TransformInstructionsPatchKt.class",
+    "app/morphe/patches/shared/misc/extension/ExtensionHook.class",
+    "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class",
+    "app/morphe/patches/shared/misc/gms/GmsCoreSupportPatchKt.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
