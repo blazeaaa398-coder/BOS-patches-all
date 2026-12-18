@@ -170,6 +170,22 @@ EXTENSION_RENAMES = {
     "BOS-fakh": [("extensions/extension.mpe",
                   "extensions/extension-fakh.mpe")],
     "BOS-VK-Zen": [("extensions/shared.mpe", "extensions/shared-vk.mpe")],
+    # New audited forks (1.0.52) ship extensions under names already
+    # taken by earlier sources; rename theirs. Komoot/Amazon/Lyfta
+    # patch classes name no extension directly, and the renamed
+    # copies are dropped as unreferenced after the allowlist filter.
+    "BOS-komoot-patches": [("extensions/instagram.mpe",
+                            "extensions/instagram-komoot.mpe"),
+                           ("extensions/shared.mpe",
+                            "extensions/shared-komoot.mpe")],
+    "BOS-amazon-patches": [("extensions/facebook.mpe",
+                            "extensions/facebook-amazon.mpe"),
+                           ("extensions/shared.mpe",
+                            "extensions/shared-amazon.mpe")],
+    "BOS-lyfta-patches": [("extensions/extension.mpe",
+                           "extensions/extension-lyfta.mpe")],
+    "BOS-symfonium-patches": [("extensions/extension.mpe",
+                               "extensions/extension-symfonium.mpe")],
     # BOS-Facebook-glass removed 2026-12-17: liquid glass tab bar made
     # Facebook close on launch on Find X9 Pro; Bos said drop it and keep
     # Facebook as upstream HushFacebook. Do not re-add without device test.
@@ -198,6 +214,10 @@ STRING_REWRITES = {
     # any class in the bundle whose string constants contain the key.
     "BOS-fakh": {
         "*": {"extensions/extension.mpe": "extensions/extension-fakh.mpe"},
+    },
+    "BOS-symfonium-patches": {
+        "*": {"extensions/extension.mpe":
+              "extensions/extension-symfonium.mpe"},
     },
 }
 
