@@ -603,6 +603,11 @@ def apply_allowlist_filter(out_entries, patch_classes, tools,
         for name, data in out_entries.items():
             if name.endswith(".class") and not name.startswith("META-INF/versions/"):
                 z.writestr(name, data)
+            elif name == "settings-defaults.json":
+                # HushFeed patch classes read this catalog from the bundle
+                # classpath in <clinit>; without it they fail to load here
+                # (in Morphe Manager the .mpp itself is the classpath).
+                z.writestr(name, data)
     index_file = os.path.join(WORK, "index-in.txt")
     with open(index_file, "w") as f:
         f.write("\n".join(sorted(patch_classes)))
