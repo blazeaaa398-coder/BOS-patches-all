@@ -394,6 +394,17 @@ ALLOWLIST_PACKAGES = {
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
 # in BOS-symfonium-patches; keeping both would duplicate the app.
 DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
+# New audited forks are multi-app repos; only the audited target app
+# may enter the bundle from them. Without this, e.g. De-Vanced
+# Facebook patches and brosssh Instagram patches (unaudited) would
+# ride in because Facebook/Instagram are allowlisted.
+RESTRICTED_SOURCES = {
+    "BOS-komoot-patches": "de.komoot.android",
+    "BOS-amazon-patches": "com.amazon.mShop.android.shopping",
+    "BOS-lyfta-patches": "com.lyfta",
+    "BOS-booking-patches": "com.booking",
+    "BOS-symfonium-patches": "app.symfonik.music.player",
+}
 
 FILTER_JAVA = r'''
 import java.io.*;
@@ -407,6 +418,7 @@ public class Filter {
   }
   public static void main(String[] a) throws Exception {
     // a: classesJar indexFile allowFile denyFile keepOut inventoryOut
+    //    sourceFile restrictedFile
     Set<String> allow = new HashSet<>(Files.readAllLines(Path.of(a[2])));
     Set<String> deny = new HashSet<>(Files.readAllLines(Path.of(a[3])));
     List<String> names = new ArrayList<>();
@@ -465,9 +477,34 @@ public class Filter {
       }
       pkgs.put(v, ps);
     }
+    Map<String,String> classSource = new HashMap<>();
+    for (String l : Files.readAllLines(Path.of(a[6]))) {
+      String[] parts = l.split("\t");
+      if (parts.length == 2) classSource.put(parts[0], parts[1]);
+    }
+    Map<String,String> restricted = new HashMap<>();
+    for (String l : Files.readAllLines(Path.of(a[7]))) {
+      String[] parts = l.split("\t");
+      if (parts.length == 2) restricted.put(parts[0], parts[1]);
+    }
+    Set<String> restrictedDrop = new HashSet<>();
+    for (var e : byClass.entrySet()) {
+      String target = restricted.get(classSource.get(e.getKey()));
+      if (target == null) continue;
+      for (Object v : e.getValue()) {
+        List<String> ps = pkgs.getOrDefault(v, List.of());
+        if (!ps.isEmpty() && !ps.contains(target)) restrictedDrop.add(e.getKey());
+        if (!ps.isEmpty() && ps.stream().anyMatch(x -> !x.equals(target)))
+          restrictedDrop.add(e.getKey());
+      }
+    }
+    if (!restrictedDrop.isEmpty())
+      System.out.println("restricted-source classes dropped: "
+          + restrictedDrop.size());
     Set<Object> kept = Collections.newSetFromMap(new IdentityHashMap<>());
     Deque<Object> queue = new ArrayDeque<>();
     for (Object v : patchClass.keySet()) {
+      if (restrictedDrop.contains(patchClass.get(v))) continue;
       boolean denied = false;
       for (String pkg : pkgs.get(v))
         if (deny.contains(pname.get(v) + "\t" + pkg)) denied = true;
@@ -486,7 +523,8 @@ public class Filter {
     int mixed = 0;
     try (BufferedWriter inv = Files.newBufferedWriter(Path.of(a[5]))) {
       for (var e : byClass.entrySet()) {
-        boolean keep = e.getValue().isEmpty() && !failed.contains(e.getKey());
+        boolean keep = e.getValue().isEmpty() && !failed.contains(e.getKey())
+            && !restrictedDrop.contains(e.getKey());
         for (Object v : e.getValue()) if (kept.contains(v)) keep = true;
         if (keep) keepClasses.add(e.getKey());
         boolean hasKept = false, hasJunk = false;
@@ -513,7 +551,8 @@ public class Filter {
 }
 '''
 
-def apply_allowlist_filter(out_entries, patch_classes, tools):
+def apply_allowlist_filter(out_entries, patch_classes, tools,
+                           patch_class_sources):
     """Drop non-allowlist patch classes + unreferenced extensions."""
     java = shutil.which("java") or "java"
     javac = shutil.which("javac") or "javac"
@@ -536,11 +575,20 @@ def apply_allowlist_filter(out_entries, patch_classes, tools):
     with open(deny_file, "w") as f:
         f.write("\n".join(f"{n}\t{p}" for n, p in sorted(DENY_PATCHES)))
     keep_file = os.path.join(WORK, "keep-classes.txt")
+    source_file = os.path.join(WORK, "class-source.tsv")
+    with open(source_file, "w") as f:
+        for cls in sorted(patch_classes):
+            f.write(f"{cls}\t{patch_class_sources.get(cls, '')}\n")
+    restricted_file = os.path.join(WORK, "restricted.tsv")
+    with open(restricted_file, "w") as f:
+        for repo, pkg in sorted(RESTRICTED_SOURCES.items()):
+            f.write(f"{repo}\t{pkg}\n")
     cp = ":".join([WORK, tools["patcher.jar"], tools["kotlin-stdlib.jar"],
                    tools["annotations.jar"], tools["dexlib2.jar"],
                    tools["guava.jar"], tools["smali.jar"]])
     run([java, "-cp", cp, "Filter", classes_jar, index_file, allow_file,
-         deny_file, keep_file, os.path.join(WORK, "patch-inventory.tsv")])
+         deny_file, keep_file, os.path.join(WORK, "patch-inventory.tsv"),
+         source_file, restricted_file])
     with open(keep_file) as f:
         keep = {line.strip() for line in f if line.strip()}
     dropped = patch_classes - keep
@@ -1122,6 +1170,7 @@ def main():
     shared_strings = []
     patches, versions = [], {}
     patch_classes, max_class_version = set(), 0
+    patch_class_sources = {}
     os.makedirs(WORK, exist_ok=True)
     for repo in SOURCES:
         tag, mpp_url, list_url = latest(repo)
@@ -1131,6 +1180,11 @@ def main():
             f.write(get(mpp_url))
         if list_url:
             for p in json.loads(get(list_url)).get("patches", []):
+                if repo in RESTRICTED_SOURCES:
+                    pkgs = [c["packageName"] if isinstance(c, dict) else c
+                            for c in (p.get("compatiblePackages") or [])]
+                    if RESTRICTED_SOURCES[repo] not in pkgs:
+                        continue
                 p["_bos_source"] = repo
                 patches.append(p)
         with zipfile.ZipFile(path) as z:
@@ -1140,8 +1194,11 @@ def main():
                         max_class_version = max(max_class_version, int(line.split("=")[1]))
                     elif line.strip() and not line.startswith("version="):
                         patch_classes.add(line.strip())
+                        patch_class_sources.setdefault(line.strip(), repo)
             else:
-                patch_classes |= patch_holder_classes(z)
+                for cls in patch_holder_classes(z):
+                    patch_classes.add(cls)
+                    patch_class_sources.setdefault(cls, repo)
             for name in z.namelist():
                 if name.endswith("/"):
                     continue
@@ -1213,7 +1270,8 @@ def main():
         raise SystemExit("extensions/shared.mpe (Morphe) missing")
     tools = fetch_tools()
     union_merge_classes(out_entries, dup_classes, tools)
-    patch_classes = apply_allowlist_filter(out_entries, patch_classes, tools)
+    patch_classes = apply_allowlist_filter(out_entries, patch_classes,
+                                           tools, patch_class_sources)
     dex_count = rebuild_dex(out_entries, tools)
     reference_check(differing, tools)
     patch_classes = {c for c in patch_classes
