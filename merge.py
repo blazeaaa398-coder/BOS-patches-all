@@ -446,7 +446,9 @@ public class Filter {
     for (Object v : patchClass.keySet()) {
       pname.put(v, (String) call(v, "getName"));
       List<String> ps = new ArrayList<>();
-      for (Object compat : (List<?>) call(v, "getCompatibility")) {
+      List<?> compatList = (List<?>) call(v, "getCompatibility");
+      if (compatList == null) compatList = List.of();
+      for (Object compat : compatList) {
         Object pkg = call(compat, "getPackageName");
         if (pkg != null) ps.add((String) pkg);
       }
@@ -464,7 +466,9 @@ public class Filter {
     }
     while (!queue.isEmpty()) {
       Object v = queue.poll();
-      for (Object dep : (Set<?>) call(v, "getDependencies"))
+      Set<?> deps = (Set<?>) call(v, "getDependencies");
+      if (deps == null) deps = Set.of();
+      for (Object dep : deps)
         if (kept.add(dep)) queue.add(dep);
     }
     Set<String> keepClasses = new TreeSet<>();
