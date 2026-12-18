@@ -408,18 +408,36 @@ public class Filter {
         Filter.class.getClassLoader());
     Map<Object,String> patchClass = new IdentityHashMap<>();
     Map<String,List<Object>> byClass = new LinkedHashMap<>();
+    Set<String> failed = new HashSet<>();
     for (String n : new LinkedHashSet<>(names)) {
-      Class<?> c = cl.loadClass(n);
       List<Object> found = new ArrayList<>();
-      for (Field f : c.getFields())
-        if (patchCls.isAssignableFrom(f.getType()) && Modifier.isStatic(f.getModifiers())) {
-          Object v = f.get(null); if (v != null) found.add(v);
-        }
-      for (Method m : c.getMethods())
-        if (patchCls.isAssignableFrom(m.getReturnType()) && m.getParameterCount() == 0
-            && Modifier.isStatic(m.getModifiers())) {
-          Object v = m.invoke(null); if (v != null) found.add(v);
-        }
+      try {
+        Class<?> c = cl.loadClass(n);
+        for (Field f : c.getFields())
+          if (patchCls.isAssignableFrom(f.getType()) && Modifier.isStatic(f.getModifiers())) {
+            Object v = f.get(null); if (v != null) found.add(v);
+          }
+        for (Method m : c.getMethods())
+          if (patchCls.isAssignableFrom(m.getReturnType()) && m.getParameterCount() == 0
+              && Modifier.isStatic(m.getModifiers())) {
+            Object v = m.invoke(null); if (v != null) found.add(v);
+          }
+      } catch (Throwable t) {
+        // A junk patch class from a multi-app fork can fail to load
+        // after first-wins class merging (e.g. brosssh Instagram
+        // library vs Morphe ExtensionHook). Dropping it is the point
+        // of the allowlist; a target-app class failing is fatal.
+        Throwable cause = (t instanceof InvocationTargetException
+            && t.getCause() != null) ? t.getCause() : t;
+        System.out.println("filter-load-fail " + n + " -> " + cause);
+        String low = n.toLowerCase();
+        for (String marker : new String[]{"komoot", "amazon", "lyfta",
+             "booking", "symfonium"})
+          if (low.contains(marker))
+            throw new IllegalStateException("target patch class failed: " + n, cause);
+        failed.add(n);
+        found.clear();
+      }
       byClass.put(n, found);
       for (Object v : found) patchClass.putIfAbsent(v, n);
     }
@@ -453,7 +471,7 @@ public class Filter {
     int mixed = 0;
     try (BufferedWriter inv = Files.newBufferedWriter(Path.of(a[5]))) {
       for (var e : byClass.entrySet()) {
-        boolean keep = e.getValue().isEmpty();
+        boolean keep = e.getValue().isEmpty() && !failed.contains(e.getKey());
         for (Object v : e.getValue()) if (kept.contains(v)) keep = true;
         if (keep) keepClasses.add(e.getKey());
         boolean hasKept = false, hasJunk = false;
