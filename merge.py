@@ -435,6 +435,8 @@ ALLOWLIST_PACKAGES = {
     "com.booking", "com.lyfta", "app.symfonik.music.player",
     # 1.0.70 audited additions: 9292, bol, TikTok
     "nl.negentwee", "com.bol.shop", "com.zhiliaoapp.musically",
+    # BOS Meetup 2026-12-19: disable tracking + glass bottom bar only
+    "com.meetup",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
