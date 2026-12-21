@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T11:49:18",
-  "description": "BOS All Patches 1.0.0 production: same composition as 1.0.6, renumbered at Bos request 2026-12-19. YouTube top header stock original (all glass/fade/frosted header modifications removed), bottom Telegram-style glass bar unchanged as approved, approved PixelBoard keyboard, morphe-patches v2.6.13, all other components as in 1.0.6. Sole bundle release; older bundle releases removed. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-21T10:58:46",
+  "description": "BOS All Patches 1.0.3: bearinmind component updated to BOS v2.10.7 (upstream bearinmindcat v2.10.5 merged after code audit on 2026-12-21). Gmail builds as microG by default on non-mount installs, so Simple mode produces an installable clone beside built-in Gmail with All inboxes across accounts. New KAYAK/momondo and Google Translate patch sets with telemetry removal default on. Maps home/work shortcuts from local saved places. All other components unchanged from 1.0.2, including the approved PixelBoard keyboard and YouTube Telegram-style glass bottom bar with stock top header. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.3/patches-1.0.3.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.0.3"
 }
