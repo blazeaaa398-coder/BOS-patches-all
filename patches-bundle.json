@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T15:24:06",
-  "description": "BOS All Patches 1.0.13 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail and Maps glass capsule re-styles immediately when the app resets the bar; Gmail icons centred on both tabs; Gmail opens on All inboxes on every launcher load; diagnostic dump off by default. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.13/patches-1.0.13.mpp",
+  "created_at": "2026-12-21T15:49:42",
+  "description": "BOS All Patches 1.0.14 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail capsule styles only the real bottom navigation bar, never containers; icons centred both tabs; scroll no longer re-scans per frame; All inboxes restore keeps trying on slow starts; Maps tab-switch micro jumps removed. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.14/patches-1.0.14.mpp",
   "signature_download_url": "",
-  "version": "1.0.13"
+  "version": "1.0.14"
 }
