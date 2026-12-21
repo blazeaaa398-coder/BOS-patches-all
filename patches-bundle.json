@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T15:49:42",
-  "description": "BOS All Patches 1.0.14 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail capsule styles only the real bottom navigation bar, never containers; icons centred both tabs; scroll no longer re-scans per frame; All inboxes restore keeps trying on slow starts; Maps tab-switch micro jumps removed. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.14/patches-1.0.14.mpp",
+  "created_at": "2026-12-21T16:30:00",
+  "description": "BOS All Patches 1.0.15 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail Mail-tab icons centred like Meet, narrower capsule with closer icons, scroll no longer scans per frame while the bar is hidden; Maps Blue pin and Legacy icon are no-ops so the latest original Google icon stays, white by day and black by night. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.15/patches-1.0.15.mpp",
   "signature_download_url": "",
-  "version": "1.0.14"
+  "version": "1.0.15"
 }
