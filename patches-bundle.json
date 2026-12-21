@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T13:52:03",
-  "description": "BOS All Patches 1.0.10 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail glass capsule fixed-anchored so it cannot drop below the icons on scroll; Maps capsule persists across tabs and themes with no stock-bar flash; Maps night icon black background; diagnostic dumps to Downloads (local files only). Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.10/patches-1.0.10.mpp",
+  "created_at": "2026-12-21T14:05:02",
+  "description": "BOS All Patches 1.0.11 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail and Maps glass capsule is the real BottomNavigationView restyled directly (margins, translucent matte frosted background, clip); overlay following removed, native hide/show untouched, restyling idempotent during scroll. Day/night stock Google icons kept. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.11/patches-1.0.11.mpp",
   "signature_download_url": "",
-  "version": "1.0.10"
+  "version": "1.0.11"
 }
