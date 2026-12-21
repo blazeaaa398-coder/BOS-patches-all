@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T16:30:00",
-  "description": "BOS All Patches 1.0.15 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail Mail-tab icons centred like Meet, narrower capsule with closer icons, scroll no longer scans per frame while the bar is hidden; Maps Blue pin and Legacy icon are no-ops so the latest original Google icon stays, white by day and black by night. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.15/patches-1.0.15.mpp",
+  "created_at": "2026-12-21T17:11:05",
+  "description": "BOS All Patches 1.0.16 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Maps night icon: baked white foreground made transparent, latest gradient pin on black, no white square. Gmail icons centred against reapplied inset padding. All inboxes opens automatically on every launcher load with visible drawer click and header verification. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.16/patches-1.0.16.mpp",
   "signature_download_url": "",
-  "version": "1.0.15"
+  "version": "1.0.16"
 }
