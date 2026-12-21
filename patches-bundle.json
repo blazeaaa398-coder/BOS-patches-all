@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T19:33:30",
-  "description": "BOS All Patches 1.0.21 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail All inboxes loads with the whole content hidden behind a blank cover, drawer never appears. Maps night icon pure black, no square; day white unchanged. Not device-tested.",
-  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.21/patches-1.0.21.mpp",
+  "created_at": "2026-12-21T19:51:32",
+  "description": "BOS All Patches 1.0.22 - improved version. Code re-audited, excess and trackers removed, no data collected or stored. Gmail black screen fixed: content alpha restored reliably, watchdog, cover cap 2.5s. Gmail only, Maps unchanged. Not device-tested.",
+  "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.22/patches-1.0.22.mpp",
   "signature_download_url": "",
-  "version": "1.0.21"
+  "version": "1.0.22"
 }
