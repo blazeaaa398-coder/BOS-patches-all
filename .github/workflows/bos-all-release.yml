@@ -5,6 +5,9 @@ on:
       version:
         description: Bundle version
         default: '1.0.0'
+      notes:
+        description: Release changes (English)
+        default: 'Improved version.'
 permissions:
   contents: write
 jobs:
@@ -25,8 +28,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
         run: |
           gh release create "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json \
             --title "BOS All v$VERSION" \
-            --notes "One BOS source with all patches: Morphe, hxreborn (Outlook etc.), HushFacebook, Piko (X/Instagram), bearinmind (Maps/Gmail/ColorOS), PixelBoard, Fakh (LinkedIn etc.), VK Zen, Brave, Komoot, Amazon, Lyfta, Booking, Symfonium, HushFeed (TikTok 48.2.1), Dutch App Patches pinned v1.108.1 (9292 2.48.1, bol 2026.23.1). Component versions in versions.json. Unsigned by upstream keys." \
+            --notes "$NOTES" \
             || gh release upload "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json --clobber
