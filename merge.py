@@ -143,11 +143,12 @@ if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
 # Sources pinned to an exact release instead of latest (see docstring:
 # Facebook rollback to the bundle-1.0.4 working HushFacebook v0.28.0).
-# 1.0.38: every source pinned to the exact 1.0.37 release (Discord
+# 1.0.39: every source pinned to the exact 1.0.38 release (Discord
 # privacy-only BOS-Neptune v1.22.3.1 preserved unchanged) except
-# bearinmindcat v2.10.59 (Calendar/File Manager/Documents ColorOS fixes),
+# bearinmindcat v2.10.60 (ColorOS clone icons only: Calendar dynamic
+# date/dark icon, File Manager/Documents dark-mode icons),
 # so only the ColorOS source moves.
-PINNED_RELEASES = {'morphe-patches': 'v2.7.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.59', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.7.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.60', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
