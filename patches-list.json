@@ -1,5 +1,5 @@
 {
-  "version": "1.0.37",
+  "version": "1.0.40",
   "patches": [
     {
       "name": "A-B loop",
@@ -43301,6 +43301,60 @@
       "options": []
     },
     {
+      "name": "Dark-mode icon",
+      "description": "Own adaptive launcher icon (original upright blue pages) whose tile background follows dark mode instead of staying light at night.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "andes.oplus.documentsreader",
+          "name": "ColorOS Documents (CN)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#26B0F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.2.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 35,
+              "description": "CN build, measured APK (versionCode 17002004); needs Android 15 or newer"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark-mode icon",
+      "description": "Own adaptive launcher icon (blue folder) whose tile background follows dark mode instead of staying white at night.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.coloros.filemanager",
+          "name": "ColorOS File Manager (CN)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F5A623",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.14.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "CN build, audited 17014000"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Day/night app icon",
       "description": "Original Google launcher icon with a white background in light mode and a dark grey gradient background in dark mode, like system night icons. Same icon, colour follows the system theme.",
       "default": true,
@@ -43378,6 +43432,35 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dynamic date and dark icon",
+      "description": "Launcher icon shows today's weekday and date and follows dark mode (own adaptive icons, 217 weekday/date aliases switched at midnight/boot/first launch). Weekday abbreviation is Russian (\u041f\u041d \u0412\u0422 \u0421\u0420 \u0427\u0422 \u041f\u0422 \u0421\u0411 \u0412\u0421), blue as stock. The home-screen shortcut may flicker or be recreated when the date alias switches at midnight.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.coloros.calendar",
+          "name": "ColorOS Calendar",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#EA3447",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "audited build 17009000"
             }
           ]
         }
@@ -44789,7 +44872,7 @@
     },
     {
       "name": "Remove trackers and network access",
-      "description": "No INTERNET, no telemetry/push/cloud/ads components, no location/mic/contacts permissions. ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it).",
+      "description": "No INTERNET, no telemetry/push/cloud/ads components, no location/mic/contacts permissions. ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it). Zoom/floating-window observer registration disabled (ColorOS signature permission the clone cannot hold; it crashed launch). HeyTap account, ads, OPOS monitor, cloud-sync, push and statistics-dispatcher inits disabled (they run unguarded after terms acceptance and crashed the clone on every launch after consent).",
       "default": true,
       "category": null,
       "dependencies": [
@@ -44847,7 +44930,7 @@
     },
     {
       "name": "Remove trackers and network access",
-      "description": "No INTERNET, no telemetry/cloud/AI components; local viewing/editing stays (picker/SAF file access). ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it).",
+      "description": "No INTERNET, no telemetry/cloud/AI components; local viewing/editing and document scan/search stay. \u26a0 MANAGE_EXTERNAL_STORAGE (all-files access) kept ONLY because INTERNET is removed in this same patch \u2014 grant it in Settings > Special access > All files access; never re-add INTERNET to this clone. ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it). AI helper/summary/translate and cloud-disk upload gates forced off: they hand documents to stock AI/cloud services outside the clone.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -44876,7 +44959,7 @@
     },
     {
       "name": "Remove trackers and network access",
-      "description": "No INTERNET, cloud drives, LAN/neighbour/PC-connect, ads or account. \u26a0 Local file management kept incl. MANAGE_EXTERNAL_STORAGE (all-files access) ONLY because INTERNET is removed in this same patch \u2014 never re-add INTERNET to this clone. ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it).",
+      "description": "No INTERNET, cloud drives, LAN/neighbour/PC-connect, ads or account. \u26a0 Local file management kept incl. MANAGE_EXTERNAL_STORAGE (all-files access) ONLY because INTERNET is removed in this same patch \u2014 never re-add INTERNET to this clone. ACCESS_NETWORK_STATE kept (connectivity state only; bundled SDK init crashes without it). AppSwitch scene-service (LightProvider) access is disabled: it needs a signature vendor permission the clone cannot hold and crashed launch. Local source-folder tiles (Download/Bluetooth received files/Share) keep their host activity, exported=false, and a saved super-app route resets to home instead of crash-looping.",
       "default": true,
       "category": null,
       "dependencies": [
