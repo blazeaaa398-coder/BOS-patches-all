@@ -437,6 +437,10 @@ ALLOWLIST_PACKAGES = {
     "nl.negentwee", "com.bol.shop", "com.zhiliaoapp.musically",
     # BOS Meetup 2026-12-19: disable tracking + glass bottom bar only
     "com.meetup",
+    # BOS ColorOS Calendar 2026-12-24: clone beside stock, trackers/INTERNET
+    # removed, Chinese strings replaced ru/en, lunar UI hidden (bearinmindcat
+    # fork v2.10.46; target com.coloros.calendar 17.9.0 only)
+    "com.coloros.calendar",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
