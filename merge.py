@@ -441,11 +441,29 @@ ALLOWLIST_PACKAGES = {
     # removed, Chinese strings replaced ru/en, lunar UI hidden (bearinmindcat
     # fork v2.10.46; target com.coloros.calendar 17.9.0 only)
     "com.coloros.calendar",
+    # BOS ColorOS 17 CN stock apps 2026-12-24: same clone-beside-stock trio
+    # (change package name org.ungoogled.*, remove trackers/INTERNET,
+    # no hieroglyphs), audited from the exact CN APKs and patch-reproduced
+    # locally against each one (bearinmindcat fork v2.10.51). Exact builds:
+    # Notes 17.1.0, Clock 17.9.2, Calculator 17.4.4, Recorder 17.10.2,
+    # Gallery 17.31.8, File Manager 17.14.0, Weather 17.15.200 (+ fourth
+    # default-on patch keeping only the CN weather API hosts),
+    # Documents 17.2.4. File Manager keeps MANAGE_EXTERNAL_STORAGE only
+    # paired with no INTERNET; Documents drops broad storage (picker/SAF).
+    "com.coloros.note", "com.coloros.alarmclock",
+    "com.coloros.calculator", "com.coloros.soundrecorder",
+    "com.coloros.gallery3d", "com.coloros.filemanager",
+    "com.coloros.weather2", "andes.oplus.documentsreader",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
 # in BOS-symfonium-patches; keeping both would duplicate the app.
-DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
+DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player"),
+    # Upstream bearinmindcat OnePlus Documents patches share the CN
+    # Documents package (andes.oplus.documentsreader, upstream target
+    # 17.1.26); only the audited BOS CN trio (17.2.4) may enter.
+    ("Enable non-ColorOS ROM support", "andes.oplus.documentsreader"),
+    ("Remove telemetry", "andes.oplus.documentsreader")}
 # New audited forks are multi-app repos; only the audited target app
 # may enter the bundle from them. Without this, e.g. De-Vanced
 # Facebook patches and brosssh Instagram patches (unaudited) would
