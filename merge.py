@@ -127,7 +127,8 @@ SOURCES = ["morphe-patches", "hxreborn-morphe-patches", "BOS-Hushfacebook",
            "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
            "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
            "BOS-lyfta-patches", "BOS-booking-patches",
-           "BOS-symfonium-patches", "BOS-HushFeed", "BOS-dutch-patches"]
+           "BOS-symfonium-patches", "BOS-HushFeed", "BOS-dutch-patches",
+           "BOS-Neptune"]
 # Guard: a parallel merge.py edit once dropped BOS-HushTelegram (77 patches)
 # from 1.0.20-1.0.27. Fail the build instead of silently losing a source.
 EXPECTED_SOURCES = {
@@ -136,20 +137,24 @@ EXPECTED_SOURCES = {
     "BOS-VK-Zen", "BOS-brave-patches", "BOS-spicetify",
     "BOS-busuu-patches", "BOS-komoot-patches", "BOS-amazon-patches",
     "BOS-lyfta-patches", "BOS-booking-patches", "BOS-symfonium-patches",
-    "BOS-HushFeed", "BOS-dutch-patches",
+    "BOS-HushFeed", "BOS-dutch-patches", "BOS-Neptune",
 }
 if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
 # Sources pinned to an exact release instead of latest (see docstring:
 # Facebook rollback to the bundle-1.0.4 working HushFacebook v0.28.0).
-PINNED_RELEASES = {"BOS-Hushfacebook": "v0.28.0"}
+# 1.0.37: every source pinned to the exact 1.0.36 release except the
+# new BOS-Neptune Discord privacy source, so only Discord moves.
+PINNED_RELEASES = {'morphe-patches': 'v2.7.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.57', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
 # inside its extension dex / patch classes are a launch-crash suspect
 # on Bos's phone, so Outlook entries must match the working build.
 NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches",
-                       "BOS-fakh", "BOS-HushFeed", "BOS-dutch-patches"}
+                       "BOS-fakh", "BOS-HushFeed", "BOS-dutch-patches",
+                       # Discord privacy fork: audited classes stay byte-identical.
+                       "BOS-Neptune"}
 # External pinned sources (not OWNER GitHub repos): Dutch App Patches
 # lives on GitLab; pin the audited release and verify its sha256.
 EXTERNAL_SOURCES = {
@@ -454,6 +459,10 @@ ALLOWLIST_PACKAGES = {
     "com.coloros.calculator", "com.coloros.soundrecorder",
     "com.coloros.gallery3d", "com.coloros.filemanager",
     "com.coloros.weather2", "andes.oplus.documentsreader",
+    # BOS Discord privacy-only 2026-12-24: five privacy patches +
+    # Custom branding default-off, Discord 358.15 only (BOS-Neptune
+    # v1.22.3.1, fork of Neptune 1.22.3 with all features removed).
+    "com.discord",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
@@ -477,6 +486,7 @@ RESTRICTED_SOURCES = {
     # Dutch bundle covers 87 packages; only audited 9292 + bol may enter
     # (its Gboard/Maps/Spotify/... patches must not ride in).
     "BOS-dutch-patches": {"nl.negentwee", "com.bol.shop"},
+    "BOS-Neptune": {"com.discord"},
 }
 
 FILTER_JAVA = r'''
@@ -1464,8 +1474,18 @@ def main():
         assert banned not in final_pkgs, banned
     assert not any(p.get("name") == "Glass bottom bar" for p in uniq)
     for required in ("nl.negentwee", "com.bol.shop",
-                     "com.zhiliaoapp.musically"):
+                     "com.zhiliaoapp.musically", "com.discord"):
         assert required in final_pkgs, f"{required} missing from patches-list"
+    discord_patches = {p.get("name"): p.get("default") for p in uniq
+                       if "com.discord" in patch_pkgs(p)}
+    assert discord_patches == {
+        "Disable analytics": True,
+        "Disable crash reporting": True,
+        "Disable telemetry and touch logging": True,
+        "Disable advertising identifiers": True,
+        "Disable install attribution": True,
+        "Custom branding": False,
+    }, discord_patches
     print(f"final patches-list: {len(uniq)} patches, "
           f"{len(final_pkgs)} packages")
     print("allowlist packages with no patches:",
