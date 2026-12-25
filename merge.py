@@ -1375,6 +1375,18 @@ def main():
                         differing.add(name[:-6])
                         if name in UNION_MERGE:
                             dup_classes.setdefault(name, []).append(data)
+                elif name == "NOTICE":
+                    # Attribution texts differ per source (piko v3.13.1
+                    # vs hxreborn): concatenate unique copies with a
+                    # source separator instead of first-wins or failing.
+                    if name not in out_entries:
+                        out_entries[name] = data
+                        entry_sources[name] = repo
+                    elif data not in out_entries[name]:
+                        out_entries[name] += (
+                            b"\n\n----- " + repo.encode() + b" -----\n\n"
+                            + data)
+                        print(repo, "NOTICE appended")
                 elif name not in out_entries:
                     out_entries[name] = data
                     entry_sources[name] = repo
