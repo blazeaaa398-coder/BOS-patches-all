@@ -143,15 +143,15 @@ if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
 # Sources pinned to an exact release instead of latest (see docstring:
 # Facebook rollback to the bundle-1.0.4 working HushFacebook v0.28.0).
-# 1.0.42 candidate1: every source pinned to the exact 1.0.40 release
-# (Discord privacy-only BOS-Neptune v1.22.3.1 preserved unchanged, held
-# items held) except morphe-patches v2.8.1 (upstream v2.8.0, Morphe
-# token API removed, BOS privacy defaults) and bearinmindcat v2.10.64
-# (upstream v2.10.7, dual microG package support, WhatsApp button
-# opt-in, ColorOS CN clone patches removed from the fork and from the
-# allowlist below). Candidate only until device pass;
-# patches-bundle.json stays on 1.0.40.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+# 1.0.43 candidate1: pins as 1.0.42 except BOS-Hushfacebook v0.29.1
+# (upstream v0.29.0 + only BOS v0.28.0 deltas; Facebook 591.1.0.61.56,
+# Manager 2.12.0+; v0.28.2/v0.28.3 crash-suspect experiments excluded,
+# five privacy settings stay upstream-off, branding exempt) and
+# BOS-HushFeed v0.90.0 (upstream v0.90.0, TikTok 48.3.3, Manager
+# 2.12.0+; Advanced downloads/WebDAV BOS default-off, privacy switches
+# default-on). piko/hxreborn pins unchanged in this candidate.
+# Candidate only until device pass; patches-bundle.json stays on 1.0.42.
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
