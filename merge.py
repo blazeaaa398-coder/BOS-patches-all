@@ -708,6 +708,23 @@ def apply_allowlist_filter(out_entries, patch_classes, tools,
     for data in out_entries.values():
         for ref in re.findall(rb"extensions/[A-Za-z0-9_./-]+\.mpe", data):
             referenced.add(ref.decode())
+    # Bare-name loaders build "extensions/<name>.mpe" from a plain string
+    # constant ("shared-piko", "instagram", "newx", "twitter", Morphe's
+    # "youtube"/"music"/...), so the literal-path scan above never sees
+    # them. BOS 1.0.42/1.0.43 shipped without all four piko extensions
+    # for exactly this reason: X patching died on
+    # Extension "extensions/shared-piko.mpe" not found, Instagram
+    # "Add settings" the same. An extension whose stem is a string
+    # constant in a surviving class counts as referenced.
+    string_consts = set()
+    for name, data in out_entries.items():
+        if name.endswith(".class"):
+            string_consts |= class_string_constants(data)
+    for name in out_entries:
+        if name.endswith(".mpe"):
+            stem = name.rsplit("/", 1)[-1][:-4]
+            if stem in string_consts:
+                referenced.add(name)
     # BOS 1.0.1: the Morphe shared-extension loader builds the path from a
     # bare name ("youtube", "shared-youtube", "music", "reddit", "shared"),
     # so no entry contains the literal extensions/<name>.mpe string and the
@@ -716,10 +733,14 @@ def apply_allowlist_filter(out_entries, patch_classes, tools,
     # style, header fade, dump). Keep them explicitly.
     keep_ext = {"extensions/youtube.mpe", "extensions/shared-youtube.mpe",
                 "extensions/music.mpe", "extensions/reddit.mpe",
-                "extensions/shared.mpe"}
+                "extensions/shared.mpe",
+                # piko bare-name loaders (see above); asserting presence
+                # here fails the build instead of shipping broken X/IG.
+                "extensions/shared-piko.mpe", "extensions/instagram.mpe",
+                "extensions/newx.mpe", "extensions/twitter.mpe"}
     missing_keep = keep_ext - set(out_entries)
     if missing_keep:
-        raise SystemExit(f"morphe extensions missing before allowlist: {sorted(missing_keep)}")
+        raise SystemExit(f"bare-name extensions missing before allowlist: {sorted(missing_keep)}")
     dead_ext = [name for name in out_entries
                 if name.endswith(".mpe") and name not in referenced
                 and name not in keep_ext]
@@ -1248,6 +1269,49 @@ def rewrite_class_strings(data, mapping):
     out += data[pos:]
     return bytes(out)
 
+def class_string_constants(data):
+    """CONSTANT_String values of a .class file (empty set if unparsable)."""
+    if data[:4] != b"\xca\xfe\xba\xbe":
+        return set()
+    try:
+        pos = 8
+        cp_count = struct.unpack_from(">H", data, pos)[0]; pos += 2
+        utf8, string_refs, i = {}, [], 1
+        while i < cp_count:
+            tag = data[pos]; pos += 1
+            if tag == 1:
+                ln = struct.unpack_from(">H", data, pos)[0]; pos += 2
+                utf8[i] = data[pos:pos + ln].decode("utf-8", "replace")
+                pos += ln
+            elif tag in (7, 16, 19, 20):
+                pos += 2
+            elif tag == 8:
+                string_refs.append(struct.unpack_from(">H", data, pos)[0])
+                pos += 2
+            elif tag in (9, 10, 11, 12, 17, 18, 3, 4):
+                pos += 4
+            elif tag in (5, 6):
+                pos += 8; i += 1
+            elif tag == 15:
+                pos += 3
+            else:
+                return set()
+            i += 1
+        return {utf8[r] for r in string_refs if r in utf8}
+    except Exception:
+        return set()
+
+# Extension stems loaded by bare name (path built at runtime as
+# "extensions/<stem>.mpe"); validate_extension_refs fails the build if
+# a surviving class names one but the entry is not shipped. This is
+# the check whose absence let 1.0.42/1.0.43 ship without piko's
+# shared-piko/instagram/newx/twitter extensions.
+BARE_NAME_EXTENSIONS = {
+    "shared-piko", "instagram", "newx", "twitter",
+    "youtube", "shared-youtube", "music", "reddit", "shared",
+    "shared-hushfacebook", "shared-hushfeed",
+}
+
 def validate_extension_refs(out_entries):
     """Every extensions/*.mpe named by a patch class must ship.
 
@@ -1260,12 +1324,17 @@ def validate_extension_refs(out_entries):
     LinkedIn settings/hosted-screens classes inside extension-fakh.
     """
     missing = set()
+    string_consts = set()
     for name, data in out_entries.items():
         if not name.endswith(".class"):
             continue
         for ref in re.findall(rb"extensions/[A-Za-z0-9_./-]+\.mpe", data):
             if ref.decode() not in out_entries:
                 missing.add(ref.decode())
+        string_consts |= class_string_constants(data)
+    for stem in BARE_NAME_EXTENSIONS & string_consts:
+        if f"extensions/{stem}.mpe" not in out_entries:
+            missing.add(f"extensions/{stem}.mpe (bare-name loader)")
     if missing:
         raise SystemExit(f"patch classes reference missing extensions: "
                          f"{sorted(missing)}")
