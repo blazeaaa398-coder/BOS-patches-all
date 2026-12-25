@@ -8,6 +8,10 @@ on:
       notes:
         description: Release changes (English)
         default: 'Improved version.'
+      prerelease:
+        description: Publish as prerelease (test candidate; live source unchanged)
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -29,8 +33,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
+          FLAGS=""
+          TITLE="BOS All v$VERSION"
+          if [ "$PRERELEASE" = "true" ]; then
+            FLAGS="--prerelease"
+            TITLE="BOS All v$VERSION (TEST CANDIDATE)"
+          fi
           gh release create "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json \
-            --title "BOS All v$VERSION" \
-            --notes "$NOTES" \
+            --title "$TITLE" \
+            --notes "$NOTES" $FLAGS \
             || gh release upload "v$VERSION" "patches-$VERSION.mpp" patches-list.json versions.json --clobber

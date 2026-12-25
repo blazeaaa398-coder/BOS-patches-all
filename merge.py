@@ -143,13 +143,15 @@ if set(SOURCES) != EXPECTED_SOURCES:
     raise SystemExit(f"SOURCES drift: missing={EXPECTED_SOURCES-set(SOURCES)} extra={set(SOURCES)-EXPECTED_SOURCES}")
 # Sources pinned to an exact release instead of latest (see docstring:
 # Facebook rollback to the bundle-1.0.4 working HushFacebook v0.28.0).
-# 1.0.41 candidate1: every source pinned to the exact 1.0.40 release
+# 1.0.42 candidate1: every source pinned to the exact 1.0.40 release
 # (Discord privacy-only BOS-Neptune v1.22.3.1 preserved unchanged, held
-# items held) except bearinmindcat v2.10.63 (original day/night icons,
-# Calendar cloud-config cut, Notes cloud/account/push/AI init cuts), so
-# only the ColorOS source moves. Candidate only until device pass;
+# items held) except morphe-patches v2.8.1 (upstream v2.8.0, Morphe
+# token API removed, BOS privacy defaults) and bearinmindcat v2.10.64
+# (upstream v2.10.7, dual microG package support, WhatsApp button
+# opt-in, ColorOS CN clone patches removed from the fork and from the
+# allowlist below). Candidate only until device pass;
 # patches-bundle.json stays on 1.0.40.
-PINNED_RELEASES = {'morphe-patches': 'v2.7.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.63', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.28.0', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.88.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
@@ -446,23 +448,9 @@ ALLOWLIST_PACKAGES = {
     "nl.negentwee", "com.bol.shop", "com.zhiliaoapp.musically",
     # BOS Meetup 2026-12-19: disable tracking + glass bottom bar only
     "com.meetup",
-    # BOS ColorOS Calendar 2026-12-24: clone beside stock, trackers/INTERNET
-    # removed, Chinese strings replaced ru/en, lunar UI hidden (bearinmindcat
-    # fork v2.10.46; target com.coloros.calendar 17.9.0 only)
-    "com.coloros.calendar",
-    # BOS ColorOS 17 CN stock apps 2026-12-24: same clone-beside-stock trio
-    # (change package name org.ungoogled.*, remove trackers/INTERNET,
-    # no hieroglyphs), audited from the exact CN APKs and patch-reproduced
-    # locally against each one (bearinmindcat fork v2.10.51). Exact builds:
-    # Notes 17.1.0, Clock 17.9.2, Calculator 17.4.4, Recorder 17.10.2,
-    # Gallery 17.31.8, File Manager 17.14.0, Weather 17.15.200 (+ fourth
-    # default-on patch keeping only the CN weather API hosts),
-    # Documents 17.2.4. File Manager keeps MANAGE_EXTERNAL_STORAGE only
-    # paired with no INTERNET; Documents drops broad storage (picker/SAF).
-    "com.coloros.note", "com.coloros.alarmclock",
-    "com.coloros.calculator", "com.coloros.soundrecorder",
-    "com.coloros.gallery3d", "com.coloros.filemanager",
-    "com.coloros.weather2", "andes.oplus.documentsreader",
+    # ColorOS CN clone packages removed 2026-12-25 (1.0.42 candidate1):
+    # stock ColorOS apps are used as-is; clone patches are stripped
+    # from the bearinmindcat fork and must not re-enter via allowlist.
     # BOS Discord privacy-only 2026-12-24: five privacy patches +
     # Custom branding default-off, Discord 358.15 only (BOS-Neptune
     # v1.22.3.1, fork of Neptune 1.22.3 with all features removed).
@@ -471,12 +459,7 @@ ALLOWLIST_PACKAGES = {
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
 # in BOS-symfonium-patches; keeping both would duplicate the app.
-DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player"),
-    # Upstream bearinmindcat OnePlus Documents patches share the CN
-    # Documents package (andes.oplus.documentsreader, upstream target
-    # 17.1.26); only the audited BOS CN trio (17.2.4) may enter.
-    ("Enable non-ColorOS ROM support", "andes.oplus.documentsreader"),
-    ("Remove telemetry", "andes.oplus.documentsreader")}
+DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
 # New audited forks are multi-app repos; only the audited target app
 # may enter the bundle from them. Without this, e.g. De-Vanced
 # Facebook patches and brosssh Instagram patches (unaudited) would
