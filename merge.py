@@ -151,7 +151,13 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # 2.12.0+; Advanced downloads/WebDAV BOS default-off, privacy switches
 # default-on). piko/hxreborn pins unchanged in this candidate.
 # Candidate only until device pass; patches-bundle.json stays on 1.0.42.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.108.2', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+# 1.0.43 candidate2: + hxreborn BOS fork v1.111.1 (upstream v1.111.0,
+# MovieBox/dashhook/aoneroom cut entirely, tracker/network defaults
+# audited: Keepa sync, DeepSeek/CleverTanken GmsCore, mock locations,
+# Proton guest mode off; Pepper/Proton anti-tracking on; Outlook/
+# Meetup/shared-glass rollback byte-identical). piko pin unchanged
+# v3.12.7 in this candidate. patches-bundle.json stays on 1.0.42.
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.111.1', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.12.7', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
