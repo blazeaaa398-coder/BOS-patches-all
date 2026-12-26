@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T18:45:00",
- "description": "BOS All Patches 1.0.52\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave: Muse-style bar fade fixed - fade only at the top and only above the website header (status-bar zone), gradually into black in dark mode and into white in light mode. The website header stays fully visible; the 1.0.51 fade covered it. No bottom fade at all, only no separating line under the search bar. Bars never take a site colour on any site.\n- AMOLED black theme interior blacks kept (opt-in, tick it again when re-patching). High-quality dark launcher icon kept.\n- Everything else pinned exactly as in 1.0.51. 1,353 patches.\n- Rollback: the 1.0.51 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.52/patches-1.0.52.mpp",
+ "created_at": "2026-12-26T19:10:00",
+ "description": "BOS All Patches 1.0.53\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave: no dark strip under the search bar. The strip was Android navigation-bar contrast enforcement darkening the bar colour below the toolbar; it is now off, and the navigation/gesture zone is exactly the search/menu bar colour all the way to the edge of the screen, no divider or separating line.\n- Top unchanged: Muse-style fade only above the website header, in the status-bar zone where the clock and battery sit, into black in dark mode / white in light mode like the Muse app; the website header stays fully visible.\n- AMOLED black theme interior blacks kept (opt-in, tick it again when re-patching). High-quality dark launcher icon kept.\n- Everything else pinned exactly as in 1.0.52. 1,353 patches.\n- Rollback: the 1.0.52 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.53/patches-1.0.53.mpp",
  "signature_download_url": "",
- "version": "1.0.52"
+ "version": "1.0.53"
 }
