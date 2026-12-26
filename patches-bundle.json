@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T19:22:00",
- "description": "BOS All Patches 1.0.55\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave: the search pill stays stock, unchanged, its own shade as before. Only the strip below the bar takes the colour around the address pill, to the end of the screen, no strip, no divider.\n- Top unchanged: Muse-style fade only above the website header, in the status-bar zone where the clock and battery sit, into black in dark mode / white in light mode like the Muse app; the website header stays fully visible.\n- AMOLED black theme interior blacks kept (opt-in, tick it again when re-patching). High-quality dark launcher icon kept.\n- Everything else pinned exactly as in 1.0.54. 1,353 patches.\n- Rollback: the 1.0.54 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.55/patches-1.0.55.mpp",
+ "created_at": "2026-12-26T19:34:00",
+ "description": "BOS All Patches 1.0.56\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave top: transparent status bar, the website shows through under the clock and battery, no solid black strip separating the browser from the site header. Muse-style fade-out ending at the top of the website header; header buttons fully visible and tappable.\n- Bottom unchanged from 1.0.55: search pill stock, strip below the bar in the colour around the address pill to the end of the screen.\n- AMOLED black theme kept (opt-in, tick it again when re-patching). High-quality dark launcher icon kept.\n- Everything else pinned exactly as in 1.0.55. 1,353 patches.\n- Rollback: the 1.0.55 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.56/patches-1.0.56.mpp",
  "signature_download_url": "",
- "version": "1.0.55"
+ "version": "1.0.56"
 }
