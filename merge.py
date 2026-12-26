@@ -166,12 +166,18 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Outlook 1.0.46-candidate5 (hxreborn v1.112.6) is NOT in prod: hxreborn pin
 # stays v1.112.1 exactly as 1.0.45 until Bos verdict; candidate5 release and
 # fork stay untouched. All other pins exactly as 1.0.45.
+# 1.0.47 candidate1 (Outlook candidate6): pins exactly as prod 1.0.46
+# (Brave v3.4.6 included) except hxreborn v1.112.1 -> v1.112.7 (top fade
+# with no visible bottom line: 108dp band, 65-stop power masks, tint
+# colour fading to the list background, background wash, blur strength
+# ramping to zero). Prerelease only; patches-bundle.json stays on prod
+# 1.0.46, candidate5 prerelease deleted.
 # 1.0.45: hxreborn BOS fork v1.112.1 (upstream v1.112.0, MovieBox/dashhook
 # cut, GmsCore default off with MicroG 8 default option, Proton Mail launcher
 # icon + Duolingo linear progress default off). All other pins exactly as
 # 1.0.44; the unreleased piko v3.13.2 pin / glass-bar guard from 5dbcc90 is
 # reverted (no such piko release; X glass bar stays as shipped in 1.0.44).
-PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.112.1', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.6', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.112.7', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.6', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
