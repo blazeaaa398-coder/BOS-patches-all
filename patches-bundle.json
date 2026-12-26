@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T19:42:00",
- "description": "BOS All Patches 1.0.57\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave dark launcher icon: background now a gradient exactly like the Phone icon - top a little lighter, bottom falling into shadow, so the icon looks convex. White face and inner gaps inside the lion filled with the same gradient by height, no white gaps, orange outline and sharp HQ edges kept.\n- Everything else as in 1.0.56: transparent status bar with Muse-style fade at the top, search pill stock, bottom strip in the colour around the address pill, AMOLED black theme kept (opt-in, tick it again when re-patching Brave).\n- Everything else pinned exactly as in 1.0.56. 1,353 patches.\n- Rollback: the 1.0.56 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.57/patches-1.0.57.mpp",
+ "created_at": "2026-12-26T20:05:00",
+ "description": "BOS All Patches 1.0.58\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave top bar really transparent: the black strip was Chromium's edge-to-edge top padding (Brave targetSdk 37 ignores the status bar colour), now cleared so the page shows through under the clock and battery with the Muse-style fade ending at the top of the website header, header buttons visible and tappable.\n- Brave dark launcher icon: lion enlarged to match the neighbouring dock icons, Phone-style gradient background and filled white gaps kept, sharp HQ edges.\n- Everything else pinned exactly as in 1.0.57. 1,353 patches.\n- Rollback: the 1.0.57 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.58/patches-1.0.58.mpp",
  "signature_download_url": "",
- "version": "1.0.57"
+ "version": "1.0.58"
 }
