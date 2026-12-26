@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T11:22:00",
- "description": "BOS All Patches 1.0.45\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- hxreborn upstream v1.112.0 (BOS fork v1.112.1): GmsCore support now offers a MicroG version option and defaults to MicroG 8 (app.morphe.android.gms) in this bundle; MicroG 7 stays selectable in patch options. GmsCore support itself remains off by default (Outlook, Proton Mail, Viber, DeepSeek). MovieBox and dashhook.dex remain removed entirely.\n- New Proton Mail patch: Choose launcher icon (Dark/Purple/Black), off by default.\n- New Duolingo patch: Linear lesson progress, off by default.\n- Everything else pinned exactly as in 1.0.44. 1,351 patches / 55 packages.\n- Rollback: 1.0.44 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.45/patches-1.0.45.mpp",
+ "created_at": "2026-12-26T16:15:00",
+ "description": "BOS All Patches 1.0.46\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave Browser patches updated for Brave 1.101.68 / 1.101.67 (BOS-brave-patches v3.4.6; 1.101.66 and 1.101.63 kept for rollback), experimental APKM targets. No patch-code or fingerprint changes: upstream verified 1.101.66/1.101.67 with no code changes (smoke tests + CLI apply); the 1.101.68 dex differs from 1.101.67 only in version strings/versionCode.\n- Same 16 Brave patches: Disable ads, Disable telemetry and Strip tracking parameters on by default, the other 13 off. No glass bar. Brave Origin, Userscripts and DNS filter stay removed; new upstream Brave patches were not taken.\n- Everything else pinned exactly as in 1.0.45 (hxreborn v1.112.1; the Outlook top-fade candidate is not in this production release). 1,351 patches / 55 packages.\n- Rollback: 1.0.45 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.46/patches-1.0.46.mpp",
  "signature_download_url": "",
- "version": "1.0.45"
+ "version": "1.0.46"
 }
