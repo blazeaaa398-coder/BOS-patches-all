@@ -157,7 +157,12 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Proton guest mode off; Pepper/Proton anti-tracking on; Outlook/
 # Meetup/shared-glass rollback byte-identical). piko pin unchanged
 # v3.12.7 in this candidate. patches-bundle.json stays on 1.0.42.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.111.1', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.2', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+# 1.0.45: hxreborn BOS fork v1.112.1 (upstream v1.112.0, MovieBox/dashhook
+# cut, GmsCore default off with MicroG 8 default option, Proton Mail launcher
+# icon + Duolingo linear progress default off). All other pins exactly as
+# 1.0.44; the unreleased piko v3.13.2 pin / glass-bar guard from 5dbcc90 is
+# reverted (no such piko release; X glass bar stays as shipped in 1.0.44).
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.112.1', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
@@ -167,15 +172,6 @@ NO_BRANDING_SOURCES = {"BOS-Hushfacebook", "hxreborn-morphe-patches",
                        "BOS-fakh", "BOS-HushFeed", "BOS-dutch-patches",
                        # Discord privacy fork: audited classes stay byte-identical.
                        "BOS-Neptune"}
-# LOCKED ON by owner requirement (2026-12-25): the X glass navigation bar
-# patch must pass through the merge unnoticed -- no branding rewrites, no
-# allowlist drop, no default change. Its class entry is exempt from
-# branding, a load failure of it is fatal in the allowlist filter, and
-# the final patches-list assertion below requires it present with
-# default=true for com.twitter.android.
-BRANDING_EXEMPT_ENTRIES = {
-    "app/crimera/patches/newx/misc/featureflags/GlassNavigationBarPatchKt.class",
-}
 # External pinned sources (not OWNER GitHub repos): Dutch App Patches
 # lives on GitLab; pin the audited release and verify its sha256.
 EXTERNAL_SOURCES = {
@@ -540,10 +536,7 @@ public class Filter {
         System.out.println("filter-load-fail " + n + " -> " + cause);
         String low = n.toLowerCase();
         for (String marker : new String[]{"komoot", "amazon", "lyfta",
-             "booking", "symfonium", "tiktok", "negentwee", "patches.bol.",
-             // LOCKED ON glass bar + Disable trackers must never be
-             // silently dropped by a load failure in this filter.
-             "glassnavigationbar", "disabletrackers"})
+             "booking", "symfonium", "tiktok", "negentwee", "patches.bol."})
           if (low.contains(marker))
             throw new IllegalStateException("target patch class failed: " + n, cause);
         failed.add(n);
@@ -1435,8 +1428,8 @@ def main():
                     print(repo, "rewrote strings in", name, rewrite)
                 # BOS branding of settings menus (see rename_branding).
                 # Pinned rollback sources stay byte-identical (docstring).
-                if repo in NO_BRANDING_SOURCES or name in BRANDING_EXEMPT_ENTRIES:
-                    pass  # locked-on glass bar: merge must not notice/rewrite it
+                if repo in NO_BRANDING_SOURCES:
+                    pass
                 elif name.endswith(".class"):
                     data = rewrite_class_strings(data, rename_branding_string)
                 elif name.startswith(("addresources/", "addresources-json/")) \
@@ -1572,14 +1565,6 @@ def main():
         "Disable install attribution": True,
         "Custom branding": False,
     }, discord_patches
-    # LOCKED ON by owner requirement (2026-12-25): glass navigation bar
-    # and Disable trackers must be in the final bundle, default-on.
-    for required_patch in ("NewX: Glass navigation bar",
-                           "NewX: Disable trackers"):
-        matches = [p for p in uniq if p.get("name") == required_patch
-                   and "com.twitter.android" in patch_pkgs(p)]
-        assert len(matches) == 1 and matches[0].get("default") is True, \
-            f"{required_patch} missing or not default-on in final bundle: {matches}"
     print(f"final patches-list: {len(uniq)} patches, "
           f"{len(final_pkgs)} packages")
     print("allowlist packages with no patches:",
