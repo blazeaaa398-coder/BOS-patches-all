@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T17:38:00",
- "description": "BOS All Patches 1.0.49\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave: Dark launcher icon high quality, on by default. Supersampled soft recolour: smooth lion edges, no white fringe or gaps, fully dark-filled #262626, orange outline kept, day icon untouched.\n- Everything else pinned exactly as in 1.0.48. 1,352 patches.\n- Rollback: the 1.0.48 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.49/patches-1.0.49.mpp",
+ "created_at": "2026-12-26T17:50:00",
+ "description": "BOS All Patches 1.0.50\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave: Dynamic site-coloured bars, on by default. The status bar, top bar and bottom search/menu bar follow each site's theme colour again, also in dark mode and with AMOLED black theme - per site, nothing hardcoded. Chromium still picks the icon contrast from the site colour; incognito and native pages keep the default colour.\n- AMOLED black theme interior blacks kept (opt-in, tick it again when re-patching); it no longer makes the bars black. High-quality dark launcher icon from 1.0.49 kept.\n- Everything else pinned exactly as in 1.0.49. 1,353 patches.\n- Rollback: the 1.0.49 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.50/patches-1.0.50.mpp",
  "signature_download_url": "",
- "version": "1.0.49"
+ "version": "1.0.50"
 }
