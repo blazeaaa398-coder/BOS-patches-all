@@ -165,7 +165,7 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # icon + Duolingo linear progress default off). All other pins exactly as
 # 1.0.44; the unreleased piko v3.13.2 pin / glass-bar guard from 5dbcc90 is
 # reverted (no such piko release; X glass bar stays as shipped in 1.0.44).
-PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.112.4', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.1', 'hxreborn-morphe-patches': 'v1.112.5', 'BOS-Hushfacebook': 'v0.29.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.10.64', 'PixelBoard': 'v1.5.52', 'BOS-fakh': 'v2.32.4', 'BOS-VK-Zen': 'v1.2.6', 'BOS-brave-patches': 'v3.4.5', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.30.1', 'BOS-booking-patches': 'v1.15.0', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.90.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
