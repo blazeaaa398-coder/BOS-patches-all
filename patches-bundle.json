@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-26T19:34:00",
- "description": "BOS All Patches 1.0.56\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave top: transparent status bar, the website shows through under the clock and battery, no solid black strip separating the browser from the site header. Muse-style fade-out ending at the top of the website header; header buttons fully visible and tappable.\n- Bottom unchanged from 1.0.55: search pill stock, strip below the bar in the colour around the address pill to the end of the screen.\n- AMOLED black theme kept (opt-in, tick it again when re-patching). High-quality dark launcher icon kept.\n- Everything else pinned exactly as in 1.0.55. 1,353 patches.\n- Rollback: the 1.0.55 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.56/patches-1.0.56.mpp",
+ "created_at": "2026-12-26T19:42:00",
+ "description": "BOS All Patches 1.0.57\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Brave dark launcher icon: background now a gradient exactly like the Phone icon - top a little lighter, bottom falling into shadow, so the icon looks convex. White face and inner gaps inside the lion filled with the same gradient by height, no white gaps, orange outline and sharp HQ edges kept.\n- Everything else as in 1.0.56: transparent status bar with Muse-style fade at the top, search pill stock, bottom strip in the colour around the address pill, AMOLED black theme kept (opt-in, tick it again when re-patching Brave).\n- Everything else pinned exactly as in 1.0.56. 1,353 patches.\n- Rollback: the 1.0.56 release stays available; import its .mpp as a local file to re-patch back.\n- Not device-tested.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.57/patches-1.0.57.mpp",
  "signature_download_url": "",
- "version": "1.0.56"
+ "version": "1.0.57"
 }
