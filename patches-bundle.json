@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-27T20:45:00",
- "description": "BOS All Patches 1.0.77\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Maps icon mirror Brave structure exactly (Brave switches instantly on ColorOS): night foreground under stock name/type, stock foreground and monochrome verbatim, only mipmap-night-anydpi-v26 mirror, no legacy PNG, no night-only IDs, background color night override. Day stock white, night Brave gradient, original pin.\n- Maps glass: only top search + bottom capsule transparent, chips/location/navigation/layers stock (Compose-drawn limit proven by dumps). Smooth.\n- Rollback: 1.0.76 kept. Not device-tested. Update source, re-patch Maps Clone, Enable recommended. Remove/re-add shortcut once, toggle dark mode on home screen without opening Maps.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.77/patches-1.0.77.mpp",
+ "created_at": "2026-12-27T21:55:00",
+ "description": "BOS All Patches 1.0.78\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Maps final glass rollback: only search bar + bottom bar transparent, everything else stock opaque, smooth.\n- Maps icon exact Brave structure: drawable-night gradient only, mipmap-night-anydpi-v26 adaptive, night foreground under stock name. Day stock white, night Brave gradient, original pin.\n- Diagnostic dump code and patches removed from Maps and Gmail glass bars.\n- Rollback: 1.0.77 kept. Not device-tested. Update source, re-patch Maps Clone, Enable recommended. Remove/re-add shortcut once, toggle dark mode on home screen.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.78/patches-1.0.78.mpp",
  "signature_download_url": "",
- "version": "1.0.77"
+ "version": "1.0.78"
 }
