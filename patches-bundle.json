@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-27T18:45:00",
- "description": "BOS All Patches 1.0.68\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Maps glass controls fixed: no glass outline or backing tray around the search bar or buttons. The wide search pill itself is whole and translucent, a little denser than the bottom capsule; Parks/Restaurants/Groceries chips, location button and green directions button are likewise whole translucent surfaces, day and night. Bottom capsule untouched.\n- Maps night launcher icon fully replaced: single-layer high-quality PNG, Brave/Phone gradient plus pin baked to every edge, no adaptive layers, no inner square or black frame. Day icon untouched.\n- YouTube night icon: white triangle now shows the Brave gradient by height, baked in, high-quality supersampling with smooth edges; dark gradient background fills the whole icon. Day icon untouched.\n- Rollback: 1.0.67 release stays available.\n- Not device-tested. Update the source and re-patch Maps (Clone) and YouTube; check search/chips/location/directions have no outline or backing, and both night icons.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.68/patches-1.0.68.mpp",
+ "created_at": "2026-12-27T19:05:00",
+ "description": "BOS All Patches 1.0.69\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Maps glass buttons fixed: Parks/Restaurants/Groceries chips and the location and directions buttons are now whole translucent surfaces like the approved search bar, a little denser than the bottom capsule, no outline and no backing tray, day and night. Search bar and bottom capsule untouched.\n- Maps night launcher icon: original Google pin at its original size on the Brave/Phone dark gradient filling the whole icon to the edges and through the pin centre, high-quality. No small square, no shrunken pin. Day icon untouched.\n- Rollback: 1.0.68 release stays available.\n- Not device-tested. Update the source and re-patch Maps (Clone); check chips/location/directions translucency and the night icon pin size.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.69/patches-1.0.69.mpp",
  "signature_download_url": "",
- "version": "1.0.68"
+ "version": "1.0.69"
 }
