@@ -1,7 +1,7 @@
 {
- "created_at": "2026-12-28T21:37:01",
- "description": "BOS All Patches 1.0.80\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- PixelBoard (Gboard) BOS fork v1.5.53 -> v1.5.54: Frosted Glass fixed on Gboard 18.8.4 (targets moved Lpki/Lrvz/Lrvy -> Lpkl/Lrwb/Lrwa; no more Could not find Lpki;->onWindowShown()V).\n- Rounded Keyboard Panel targets adapted to 18.8.4 too; both still work on 18.8.3.\n- Signature Bypass stays intentionally off/no-op on 18.8.3/18.8.4.\n- BOS defaults preserved: Frosted/Rounded off by default, Package Rename on, AI/Voice/Signature off.\n- Everything else exactly as 1.0.79. Rollback: 1.0.79 kept. Not device-tested.\n- Update source to 1.0.80, re-patch Gboard 18.8.4 with Frosted Glass enabled.",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.80/patches-1.0.80.mpp",
+ "created_at": "2026-12-28T22:47:27",
+ "description": "BOS All Patches 1.0.81\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- bearinmindcat v2.11.0 (BOS v2.11.86): Gmail Block tracking pixels on, Hide Compose/sender pictures in-app off, Maps fixes; You tab/media swipe BOS default-off; TikTok patches stripped.\n- hxreborn v1.114+v1.115 cherry-pick (BOS v1.112.9): Proton/Pepper/Showly/Duolingo/Viber; Outlook/menu refactor not taken.\n- fakh v2.36.1 (BOS v2.36.2), Lyfta v1.31.0, Booking v1.19.0 bookkeeping.\n- Rollback 1.0.80 kept. Not device-tested. Update source, re-patch Gmail/Maps/Proton/Pepper/Duolingo/Viber.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.81/patches-1.0.81.mpp",
  "signature_download_url": "",
- "version": "1.0.80"
+ "version": "1.0.81"
 }
