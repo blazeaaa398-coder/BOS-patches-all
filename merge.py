@@ -237,6 +237,12 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Booking v1.18.1 (upstream v1.18.0 Booking-only), hxreborn v1.112.8 (Proton/GmsCore
 # cherry-pick from upstream v1.113.0 onto v1.112.1; menu/shared-glass refactor not taken).
 # Prerelease candidate; patches-bundle.json stays on prod 1.0.62.
+# 1.0.85 PROD: BOS-busuu-patches v1.3.5 (kasimeka v1.3.4 Busuu + Google
+# Photos 8.3/8.4: Unlimited backup, GmsCore support, Storage toolkit,
+# AMOLED on; Timeline folder filter, Custom branding off; AI models
+# auto-download from Google CDN on launch, kept on at owner request;
+# CIB Pay cut). bear Google Photos set (8.1) denied as duplicate.
+# All other pins exactly as 1.0.84.
 # 1.0.84 PROD: hxreborn v1.112.12 only (spoofSignature idempotent fix:
 # AliExpress 8.182.2 reward patches + Spoof signature no longer fail with
 # "Could not find string instruction: <package-name>" when the shared
@@ -255,7 +261,7 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # (telemetry write-filter, 8 new default-off, AMOLED off, approved look);
 # pins else exactly as 1.0.81. Prerelease candidate;
 # patches-bundle.json stays on prod 1.0.81.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.12', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.11.87', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.36.2', 'BOS-VK-Zen': 'v1.3.1', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.2', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.12', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.11.87', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.36.2', 'BOS-VK-Zen': 'v1.3.1', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.5', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
@@ -563,7 +569,14 @@ ALLOWLIST_PACKAGES = {
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
 # in BOS-symfonium-patches; keeping both would duplicate the app.
-DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player")}
+DENY_PATCHES = {("Unlock premium", "app.symfonik.music.player"),
+                # 1.0.85: bear Google Photos set (target 8.1) superseded by
+                # kasimeka set in BOS-busuu-patches v1.3.5 (8.3/8.4); drop
+                # duplicates.
+                ("Hide AI", "com.google.android.apps.photos"),
+                ("Hide promos", "com.google.android.apps.photos"),
+                ("Remove telemetry", "com.google.android.apps.photos"),
+                ("Add microG-RE support", "com.google.android.apps.photos")}
 # New audited forks are multi-app repos; only the audited target app
 # may enter the bundle from them. Without this, e.g. De-Vanced
 # Facebook patches and brosssh Instagram patches (unaudited) would
