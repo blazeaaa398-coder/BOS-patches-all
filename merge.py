@@ -356,6 +356,9 @@ EXTENSION_RENAMES = {
                                "extensions/extension-symfonium.mpe")],
     "BOS-HushFeed": [("extensions/shared.mpe",
                       "extensions/shared-hushfeed.mpe")],
+    # 1.0.85: kasimeka Photos shared extension collides with morphe's.
+    "BOS-busuu-patches": [("extensions/shared.mpe",
+                           "extensions/shared-busuu.mpe")],
     # BOS-Facebook-glass removed 2026-12-17: liquid glass tab bar made
     # Facebook close on launch on Find X9 Pro; Bos said drop it and keep
     # Facebook as upstream HushFacebook. Do not re-add without device test.
@@ -394,6 +397,12 @@ STRING_REWRITES = {
             {"extensions/shared.mpe": "extensions/shared-hushfeed.mpe"},
         "app/morphe/util/BundleVerifier.class":
             {"extensions/shared.mpe": "extensions/shared-hushfeed.mpe"},
+    },
+    "BOS-busuu-patches": {
+        "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class":
+            {"shared": "shared-busuu"},
+        "app/morphe/util/BundleVerifier.class":
+            {"extensions/shared.mpe": "extensions/shared-busuu.mpe"},
     },
 }
 
