@@ -237,6 +237,14 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Booking v1.18.1 (upstream v1.18.0 Booking-only), hxreborn v1.112.8 (Proton/GmsCore
 # cherry-pick from upstream v1.113.0 onto v1.112.1; menu/shared-glass refactor not taken).
 # Prerelease candidate; patches-bundle.json stays on prod 1.0.62.
+# 1.0.86 PROD: fix Google Photos compatibility metadata. Union-merge
+# concatenated AppCompatibilities <clinit> bodies in source order, so
+# BOS-amazon-patches (De-Vanced, restricted to Amazon) ran after
+# BOS-busuu-patches and overwrote GOOGLE_PHOTOS with its 7.92/7.80
+# targets; Manager showed those as recommended while the shipped
+# kasimeka patches target 8.3/8.4 and failed on 7.92. Busuu clinit now
+# runs last for AppCompatibilities, and Filter fails the build if the
+# runtime Photos targets are not exactly 8.3/8.4. Pins as 1.0.85.
 # 1.0.85 PROD: BOS-busuu-patches v1.3.5 (kasimeka v1.3.4 Busuu + Google
 # Photos 8.3/8.4: Unlimited backup, GmsCore support, Storage toolkit,
 # AMOLED on; Timeline folder filter, Custom branding off; AI models
@@ -719,6 +727,29 @@ public class Filter {
       if (deps == null) deps = Set.of();
       for (Object dep : deps)
         if (kept.add(dep)) queue.add(dep);
+    }
+    // Guard (1.0.86): runtime compatibility metadata must match the
+    // shipped patch set. Union-merged AppCompatibilities once let a
+    // restricted source overwrite GOOGLE_PHOTOS with 7.92/7.80 while
+    // patches-list.json said 8.3/8.4; Manager recommended 7.92 and
+    // patching failed. Fail the build instead of shipping that.
+    for (Object v : kept) {
+      if (!pkgs.getOrDefault(v, List.of())
+              .contains("com.google.android.apps.photos")) continue;
+      Set<String> versions = new TreeSet<>();
+      List<?> compatList = (List<?>) call(v, "getCompatibility");
+      if (compatList != null) for (Object compat : compatList) {
+        if (!"com.google.android.apps.photos".equals(call(compat, "getPackageName")))
+          continue;
+        List<?> targets = (List<?>) call(compat, "getTargets");
+        if (targets != null) for (Object t : targets)
+          versions.add(String.valueOf(call(t, "getVersion")));
+      }
+      System.out.println("photos-compat " + pname.get(v) + " " + versions);
+      if (!versions.equals(Set.of("8.3.0.1032258758", "8.4.0.1038368332")))
+        throw new IllegalStateException(
+            "Google Photos runtime targets " + versions + " for "
+            + pname.get(v) + ", expected 8.3/8.4 kasimeka set");
     }
     Set<String> keepClasses = new TreeSet<>();
     int mixed = 0;
@@ -1250,7 +1281,7 @@ def fetch_tools():
     return paths
 
 def union_merge_classes(out_entries, dup_classes, tools):
-    """dup_classes: name -> list of differing later versions (bytes)."""
+    """dup_classes: name -> list of (repo, differing later version bytes)."""
     if not dup_classes:
         return
     java = shutil.which("java") or "java"
@@ -1261,10 +1292,20 @@ def union_merge_classes(out_entries, dup_classes, tools):
     run([javac, "-cp", f"{tools['asm.jar']}:{tools['asm-tree.jar']}", "-d", WORK, src])
     lines = []
     for name, laters in dup_classes.items():
+        if name == "app/morphe/patches/shared/compat/AppCompatibilities.class":
+            # <clinit> bodies are concatenated, so the last source wins
+            # each static Compatibility field. BOS-amazon-patches
+            # (De-Vanced, Amazon-only in this bundle) defines
+            # GOOGLE_PHOTOS 7.92/7.80 and must not overwrite the shipped
+            # kasimeka Photos set (8.3/8.4) from BOS-busuu-patches.
+            laters = sorted(laters,
+                            key=lambda rd: rd[0] == "BOS-busuu-patches")
+            print("AppCompatibilities clinit order:",
+                  [repo for repo, _ in laters])
         base = os.path.join(WORK, "cls", f"{name}.base0")
         os.makedirs(os.path.dirname(base), exist_ok=True)
         with open(base, "wb") as f: f.write(out_entries[name])
-        for step, other in enumerate(laters):
+        for step, (_repo, other) in enumerate(laters):
             oth = os.path.join(WORK, "cls", f"{name}.other{step}")
             out = os.path.join(WORK, "cls", f"{name}.merged{step}")
             with open(oth, "wb") as f: f.write(other)
@@ -1568,7 +1609,7 @@ def main():
                     elif class_hashes[name] != h:
                         differing.add(name[:-6])
                         if name in UNION_MERGE:
-                            dup_classes.setdefault(name, []).append(data)
+                            dup_classes.setdefault(name, []).append((repo, data))
                 elif name == "NOTICE":
                     # Attribution texts differ per source (piko v3.13.1
                     # vs hxreborn): concatenate unique copies with a
