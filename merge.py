@@ -324,6 +324,11 @@ UNION_MERGE = {
     "app/morphe/patches/shared/misc/extension/SharedExtensionPatchKt.class",
     "app/morphe/patches/shared/misc/gms/GmsCoreSupportPatchKt.class",
     "app/morphe/patches/all/misc/resources/ResourceElement.class",
+    # 1.0.85 kasimeka Photos: DummyPreferenceScreen/CustomBranding
+    # call kasimeka-only constructors/methods (reference-check missing=3).
+    "app/morphe/patches/shared/misc/settings/preference/BasePreferenceScreen.class",
+    "app/morphe/patches/shared/misc/settings/preference/BasePreferenceScreen$Screen.class",
+    "app/morphe/util/ResourceUtilsKt.class",
 }
 # Extension entry conflicts: keep the first bundle's copy under the
 # original name, rename the later bundles' copies and rewrite the
