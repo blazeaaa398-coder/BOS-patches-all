@@ -1,7 +1,7 @@
 {
- "created_at": "2027-01-01T01:04:16",
- "description": "BOS All Patches 1.0.86\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Fix Google Photos compatibility metadata: 1.0.85 Manager recommended Photos 7.92/7.80 (De-Vanced targets overwrote the merged metadata) and patching failed. The shipped kasimeka set targets 8.3.0.1032258758 / 8.4.0.1038368332; Manager now shows those.\n- Google Photos default on: Unlimited backup (Pixel spoof, 0-quota backup), GmsCore support (separate app, sign in via MicroG-RE), Storage toolkit, AMOLED dark theme. Default off: Timeline folder filter, Custom branding. AI models auto-download from Google CDN on launch.\n- All other pins exactly as 1.0.85. Rollback 1.0.85 kept. Not device-tested. Update source, Enable recommended patches, patch Google Photos 8.3 or 8.4 APK (not 7.92).",
- "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.86/patches-1.0.86.mpp",
+ "created_at": "2027-01-01T01:22:28",
+ "description": "BOS All Patches 1.0.87\n\nImproved version: code rechecked, trackers removed, no data collected.\n\n- Fix Google Photos GmsCore support failing on 8.4 with \"Failed to match fingerprint OriginalPackageNameExtensionFingerprint\": the kasimeka fingerprint class name collided with morphe-patches' same-named class in the merged bundle, and the shipped class pointed at the wrong extension class (MicroGSupportPatch instead of GmsCoreSupportPatch). BOS-busuu-patches v1.3.6 renames the fingerprint classes to unique Photos* names.\n- Google Photos targets unchanged: 8.3.0.1032258758 / 8.4.0.1038368332. Default on: Unlimited backup (Pixel spoof, 0-quota backup), GmsCore support (separate app, sign in via MicroG-RE), Storage toolkit, AMOLED dark theme. Default off: Timeline folder filter, Custom branding. AI models auto-download from Google CDN on launch.\n- All other pins exactly as 1.0.86. Rollback 1.0.86 kept. Not device-tested. Update source, Enable recommended patches, patch Google Photos 8.3 or 8.4 APK.",
+ "download_url": "https://github.com/blazeaaa398-coder/BOS-patches-all/releases/download/v1.0.87/patches-1.0.87.mpp",
  "signature_download_url": "",
- "version": "1.0.86"
+ "version": "1.0.87"
 }
