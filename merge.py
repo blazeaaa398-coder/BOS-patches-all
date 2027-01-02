@@ -237,6 +237,13 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Booking v1.18.1 (upstream v1.18.0 Booking-only), hxreborn v1.112.8 (Proton/GmsCore
 # cherry-pick from upstream v1.113.0 onto v1.112.1; menu/shared-glass refactor not taken).
 # Prerelease candidate; patches-bundle.json stays on prod 1.0.62.
+# 1.0.94 PROD: FCTV77 added to allowlist only (com.fctv77.app 3.0.325,
+# fakh upstream v2.37.0 code audited clean 2027-01-02, Bos conditional
+# approval "if clean, yes": 5 default-on bytecode stubs - Hide ads,
+# Hide player ads, Fix app startup, Disable analytics, Disable P2P
+# sharing; no endpoints/trackers/extension code. Code already in
+# BOS-fakh v2.37.1, so no fork rebuild; pins else exactly as 1.0.93.
+# Dual-target RBTV+ trimmed from shipped list by allowlist filter.)
 # 1.0.93 PROD: BOS-fakh v2.37.1 only (upstream amfakh v2.37.0 audited
 # clean 2027-01-02, approved by Bos: GitHub Keep Stars scroll position +
 # Navigation bar bottom margin default-on local UI, Issue Forms dependsOn
@@ -630,6 +637,9 @@ ALLOWLIST_PACKAGES = {
     # Custom branding default-off, Discord 358.15 only (BOS-Neptune
     # v1.22.3.1, fork of Neptune 1.22.3 with all features removed).
     "com.discord",
+    # FCTV77 2027-01-02: audited clean (bos-fctv77-audit-2027-01-02.md),
+    # Bos conditional approval; 5 ad/analytics/P2P-blocking stubs only.
+    "com.fctv77.app",
 }
 # Patch-level denylist (name, package): the old hoomans Symfonium
 # "Unlock premium" (14.1.0) is superseded by the audited TgSeed set
