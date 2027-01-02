@@ -237,6 +237,14 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # Booking v1.18.1 (upstream v1.18.0 Booking-only), hxreborn v1.112.8 (Proton/GmsCore
 # cherry-pick from upstream v1.113.0 onto v1.112.1; menu/shared-glass refactor not taken).
 # Prerelease candidate; patches-bundle.json stays on prod 1.0.62.
+# 1.0.93 PROD: BOS-fakh v2.37.1 only (upstream amfakh v2.37.0 audited
+# clean 2027-01-02, approved by Bos: GitHub Keep Stars scroll position +
+# Navigation bar bottom margin default-on local UI, Issue Forms dependsOn
+# existing apiTokenPatch, Jira target now only 2026.24.3 XAPK, Smart Life/
+# Tuya 7.14.6 versionCode correction; 37 BOS default-offs preserved,
+# Add to Google Wallet off, LinkedIn untouched, check-updates absent).
+# New upstream app FCTV77 NOT in allowlist (pending Bos confirm/reject).
+# Pins else exactly as 1.0.92.
 # 1.0.92 PROD: bear v2.12.88 (Gmail 2026.12.07 + drawer fix, Waze Hide
 # share off, Maps multi-sender Waze alerts anti-spoof, launcher Change
 # package name x2 off), hxreborn v1.112.13 (cherry-pick: Proton VPN Sort
@@ -304,7 +312,7 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # (telemetry write-filter, 8 new default-off, AMOLED off, approved look);
 # pins else exactly as 1.0.81. Prerelease candidate;
 # patches-bundle.json stays on prod 1.0.81.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.13', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.12.88', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.36.2', 'BOS-VK-Zen': 'v1.4.3', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.13', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.13', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.12.88', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.37.1', 'BOS-VK-Zen': 'v1.4.3', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.13', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
