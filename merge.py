@@ -246,8 +246,10 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # (VK 10.4.1, Privacy toggles off, Blur control toggles off, Skip splash
 # on), BOS-busuu-patches v1.3.13 (Photos Storage toolkit trash + Safe
 # Offload stale-clearance fixes, kasimeka 1.3.5; Dark icon on /
-# Translucent bars off unchanged), BOS-amazon-patches v2.0.1.1 (Amazon
-# deep-linking unchanged code, toolchain refresh only). BOS-fakh stays
+# Translucent bars off unchanged). BOS-amazon-patches stays v1.6.6:
+# v2.0.1.1 failed bundle RefCheck (its new shared MicroGSupportPatchKt
+# transformations classes reference access$ methods the union-merged
+# class lacks), so Amazon does not block 1.0.92. BOS-fakh stays
 # v2.36.2. Pins else exactly as 1.0.91.
 # 1.0.91 PROD: BOS-busuu-patches v1.3.12 fixes Photos Dark launcher icon
 # decode (adaptive icon lives in res/mipmap-v26, not mipmap-anydpi; wide
@@ -302,7 +304,7 @@ if set(SOURCES) != EXPECTED_SOURCES:
 # (telemetry write-filter, 8 new default-off, AMOLED off, approved look);
 # pins else exactly as 1.0.81. Prerelease candidate;
 # patches-bundle.json stays on prod 1.0.81.
-PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.13', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.12.88', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.36.2', 'BOS-VK-Zen': 'v1.4.3', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.13', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v2.0.1.1', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
+PINNED_RELEASES = {'morphe-patches': 'v2.8.7', 'hxreborn-morphe-patches': 'v1.112.13', 'BOS-Hushfacebook': 'v0.30.1', 'BOS-piko': 'v3.13.1', 'bearinmindcat-morphe-patches': 'v2.12.88', 'PixelBoard': 'v1.5.54', 'BOS-fakh': 'v2.36.2', 'BOS-VK-Zen': 'v1.4.3', 'BOS-brave-patches': 'v3.4.24', 'BOS-spicetify': 'v1.5.1', 'BOS-busuu-patches': 'v1.3.13', 'BOS-komoot-patches': 'v2.8.2', 'BOS-amazon-patches': 'v1.6.6', 'BOS-lyfta-patches': 'v1.31.1', 'BOS-booking-patches': 'v1.19.1', 'BOS-symfonium-patches': 'v1.2.1', 'BOS-HushFeed': 'v0.91.0', 'BOS-dutch-patches': 'v1.108.1', 'BOS-Neptune': 'v1.22.3.1'}
 # Sources exempt from BOS branding rewrites, so their entries stay
 # byte-identical to the pinned release (Facebook rollback, docstring).
 # hxreborn is exempt for the Outlook rollback below: branding rewrites
